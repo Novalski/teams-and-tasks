@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+.turbo/
+.expo/
+.env
+.env.*
+*.log
+android/.gradle/
+android/build/
+ios/Pods/
+ios/build/
+
+coverage/

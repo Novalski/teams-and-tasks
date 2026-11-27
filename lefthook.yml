@@ -1,0 +1,10 @@
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      glob: "*.{js,jsx,ts,tsx,json,jsonc}"
+      files: git diff --name-only --cached --diff-filter=ACMR
+      run: pnpm exec biome check --write --no-errors-on-unmatched {files} && git add {files}
+    typecheck:
+      glob: "*.{ts,tsx}"
+      run: pnpm typecheck
