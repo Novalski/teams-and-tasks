@@ -28,6 +28,7 @@ const app = createApp(
     container,
     checkDatabase: database.ping,
     corsOrigin: resolveCorsOrigin(env),
+    docs: env.DOCS_ENABLED,
     onClose: () => database.close(),
   },
 );

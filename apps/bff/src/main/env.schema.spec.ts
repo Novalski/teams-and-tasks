@@ -10,6 +10,8 @@ describe("envSchema", () => {
       PORT: 3333,
       TRUST_PROXY: false,
       CORS_ORIGINS: [],
+      DOCS_ENABLED: true,
+      ALLOW_SEED: false,
     });
   });
 

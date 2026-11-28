@@ -8,11 +8,14 @@ import {
 } from "../../../domain/repositories/tasks-repository.js";
 import { paginationQuerySchema, searchQuerySchema } from "./list-query.schemas.js";
 
-const title = z.string().trim().min(3).max(120);
+const title = z.string().trim().min(3).max(120).describe("3 a 120 caracteres");
 const description = z.string().trim().max(2000).nullish();
 const status = z.enum(TASK_STATUSES);
-const dueDate = z.iso.date({ error: "dueDate must be a date like 2026-12-31" }).nullish();
-const teamIds = z.array(z.uuid()).max(50);
+const dueDate = z.iso
+  .date({ error: "dueDate must be a date like 2026-12-31" })
+  .nullish()
+  .describe("Data sem horário (YYYY-MM-DD)");
+const teamIds = z.array(z.uuid()).max(50).describe("Ids dos times (substitui os atuais no PUT)");
 
 /** `sort=title` (crescente) ou `sort=-title` (decrescente). Padrão: `-createdAt`. */
 const sort = z
@@ -26,12 +29,15 @@ const sort = z
         ? { field: value.slice(1) as TaskSortField, direction: "desc" }
         : { field: value as TaskSortField, direction: "asc" },
   )
-  .default(DEFAULT_TASK_SORT);
+  .default(DEFAULT_TASK_SORT)
+  .describe(
+    `Ordenação: ${TASK_SORT_FIELDS.join(", ")}; prefixo "-" para decrescente. Padrão: -createdAt`,
+  );
 
 export const listTasksQuerySchema = paginationQuerySchema.extend({
-  teamId: z.uuid().optional(),
-  status: status.optional(),
-  search: searchQuerySchema,
+  teamId: z.uuid().optional().describe("Somente tarefas deste time"),
+  status: status.optional().describe("Somente tarefas com este status"),
+  search: searchQuerySchema.describe("Busca em title e description"),
   sort,
 });
 

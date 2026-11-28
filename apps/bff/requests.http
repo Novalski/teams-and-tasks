@@ -1,0 +1,147 @@
+# Exemplos de requests da API (VS Code: extensão "REST Client"; JetBrains: HTTP Client nativo).
+# Rode em ordem: as requests nomeadas (# @name) guardam os ids usados nas seguintes.
+# Pré-requisito: pnpm db:up && pnpm db:migrate && pnpm dev:bff
+
+@baseUrl = http://localhost:3333
+@api = {{baseUrl}}/api
+
+### Health: processo no ar
+GET {{baseUrl}}/health
+
+### Readiness: banco respondendo
+GET {{baseUrl}}/health/ready
+
+# ───────────────────────── Times ─────────────────────────
+
+### Criar time
+# @name createTeam
+POST {{api}}/teams
+Content-Type: application/json
+
+{
+  "name": "Mobile",
+  "colorHex": "#ff6f00",
+  "description": "Apps iOS e Android"
+}
+
+### Criar segundo time
+# @name createTeam2
+POST {{api}}/teams
+Content-Type: application/json
+
+{
+  "name": "Plataforma",
+  "colorHex": "#5E35B1"
+}
+
+### Listar times (ordem alfabética, paginação)
+GET {{api}}/teams?limit=10&offset=0
+
+### Buscar times por nome ou descrição
+GET {{api}}/teams?search=ios
+
+### Buscar um time
+GET {{api}}/teams/{{createTeam.response.body.data.id}}
+
+### Substituir um time (PUT: description omitida é limpa)
+PUT {{api}}/teams/{{createTeam.response.body.data.id}}
+Content-Type: application/json
+
+{
+  "name": "Mobile",
+  "colorHex": "#FF6F00",
+  "description": "Apps nativos"
+}
+
+### Erro 409: nome já usado (sem diferenciar maiúsculas)
+POST {{api}}/teams
+Content-Type: application/json
+
+{
+  "name": "MOBILE",
+  "colorHex": "#000000"
+}
+
+### Erro 400: payload inválido
+POST {{api}}/teams
+Content-Type: application/json
+
+{
+  "name": "",
+  "colorHex": "azul"
+}
+
+# ──────────────────────── Tarefas ────────────────────────
+
+### Criar tarefa com dois times
+# @name createTask
+POST {{api}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Publicar app na loja",
+  "description": "Gerar build e enviar para revisão",
+  "dueDate": "2026-12-20",
+  "teamIds": [
+    "{{createTeam.response.body.data.id}}",
+    "{{createTeam2.response.body.data.id}}"
+  ]
+}
+
+### Criar tarefa só com título
+POST {{api}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Revisar textos do app"
+}
+
+### Listar tarefas (padrão: mais recentes primeiro, 20 por página)
+GET {{api}}/tasks
+
+### Filtrar por time e status
+GET {{api}}/tasks?teamId={{createTeam.response.body.data.id}}&status=pending
+
+### Buscar, ordenar e paginar (sort: createdAt | dueDate | title | status; "-" = decrescente)
+GET {{api}}/tasks?search=app&sort=dueDate&limit=5&offset=0
+
+### Buscar uma tarefa
+GET {{api}}/tasks/{{createTask.response.body.data.id}}
+
+### Substituir uma tarefa (PUT: description, dueDate e teamIds omitidos são limpos)
+PUT {{api}}/tasks/{{createTask.response.body.data.id}}
+Content-Type: application/json
+
+{
+  "title": "Publicar app nas lojas",
+  "status": "in-progress",
+  "teamIds": ["{{createTeam.response.body.data.id}}"]
+}
+
+### Alterar só o status
+PATCH {{api}}/tasks/{{createTask.response.body.data.id}}/status
+Content-Type: application/json
+
+{
+  "status": "completed"
+}
+
+### Erro 400: título com menos de 3 caracteres e data inválida
+POST {{api}}/tasks
+Content-Type: application/json
+
+{
+  "title": "ab",
+  "dueDate": "2026-02-30"
+}
+
+### Erro 409: excluir time com tarefas vinculadas
+DELETE {{api}}/teams/{{createTeam.response.body.data.id}}
+
+# ──────────────────────── Limpeza ────────────────────────
+
+### Excluir a tarefa (204)
+DELETE {{api}}/tasks/{{createTask.response.body.data.id}}
+
+### Excluir o segundo time (204, já sem tarefas)
+DELETE {{api}}/teams/{{createTeam2.response.body.data.id}}

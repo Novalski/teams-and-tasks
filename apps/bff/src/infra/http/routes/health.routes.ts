@@ -5,9 +5,20 @@ export interface HealthRoutesOptions {
 }
 
 export async function healthRoutes(app: FastifyInstance, { checkDatabase }: HealthRoutesOptions) {
-  app.get("/health", async () => ({ status: "ok", service: "bff" }));
+  const tags = ["health"];
 
-  app.get("/health/ready", async (_request, reply) => {
+  app.get(
+    "/health",
+    { schema: { tags, summary: "Liveness: o processo está no ar" } },
+    async () => ({
+      status: "ok",
+      service: "bff",
+    }),
+  );
+
+  const readiness = { tags, summary: "Readiness: o banco responde (503 se não)" };
+
+  app.get("/health/ready", { schema: readiness }, async (_request, reply) => {
     try {
       await checkDatabase();
       return { status: "ok", checks: { database: "up" } };

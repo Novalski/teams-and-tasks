@@ -1,7 +1,14 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import type { Task } from "../../../domain/entities/task.js";
 import { API_PREFIX } from "../api-prefix.js";
-import { dataEnvelope, pageEnvelope, toData, toPage } from "../envelope.js";
+import {
+  dataEnvelope,
+  errorResponses,
+  noContentSchema,
+  pageEnvelope,
+  toData,
+  toPage,
+} from "../envelope.js";
 import { presentTask } from "../presenters/task.presenter.js";
 import { idParamsSchema } from "../schemas/params.schemas.js";
 import {
@@ -14,6 +21,7 @@ import {
 import type { ApiRoutesOptions } from "./api.routes.js";
 
 const taskEnvelope = dataEnvelope(taskResponseSchema);
+const tags = ["tasks"];
 
 export const tasksRoutes: FastifyPluginAsyncZod<ApiRoutesOptions> = async (app, { container }) => {
   const { tasks } = container;
@@ -28,8 +36,11 @@ export const tasksRoutes: FastifyPluginAsyncZod<ApiRoutesOptions> = async (app, 
     "/tasks",
     {
       schema: {
+        tags,
+        summary: "Lista tarefas com filtros, busca, ordenação e paginação",
+        description: "Um `teamId` inexistente responde 404 TEAM_NOT_FOUND.",
         querystring: listTasksQuerySchema,
-        response: { 200: pageEnvelope(taskResponseSchema) },
+        response: { 200: pageEnvelope(taskResponseSchema), ...errorResponses(400, 404) },
       },
     },
     async (request) => {
@@ -41,13 +52,28 @@ export const tasksRoutes: FastifyPluginAsyncZod<ApiRoutesOptions> = async (app, 
 
   app.get(
     "/tasks/:id",
-    { schema: { params: idParamsSchema, response: { 200: taskEnvelope } } },
+    {
+      schema: {
+        tags,
+        summary: "Busca uma tarefa",
+        params: idParamsSchema,
+        response: { 200: taskEnvelope, ...errorResponses(400, 404) },
+      },
+    },
     async (request) => presentOne(await tasks.get.execute(request.params.id)),
   );
 
   app.post(
     "/tasks",
-    { schema: { body: createTaskBodySchema, response: { 201: taskEnvelope } } },
+    {
+      schema: {
+        tags,
+        summary: "Cria uma tarefa",
+        description: "Um time inexistente em `teamIds` responde 404 TEAM_NOT_FOUND.",
+        body: createTaskBodySchema,
+        response: { 201: taskEnvelope, ...errorResponses(400, 404) },
+      },
+    },
     async (request, reply) => {
       const task = await tasks.create.execute(request.body);
       return reply
@@ -61,9 +87,13 @@ export const tasksRoutes: FastifyPluginAsyncZod<ApiRoutesOptions> = async (app, 
     "/tasks/:id",
     {
       schema: {
+        tags,
+        summary: "Substitui uma tarefa",
+        description:
+          "Edição completa: `description`, `dueDate` e `teamIds` omitidos são limpos; `status` omitido mantém o atual.",
         params: idParamsSchema,
         body: updateTaskBodySchema,
-        response: { 200: taskEnvelope },
+        response: { 200: taskEnvelope, ...errorResponses(400, 404) },
       },
     },
     async (request) =>
@@ -74,9 +104,11 @@ export const tasksRoutes: FastifyPluginAsyncZod<ApiRoutesOptions> = async (app, 
     "/tasks/:id/status",
     {
       schema: {
+        tags,
+        summary: "Altera só o status da tarefa",
         params: idParamsSchema,
         body: updateTaskStatusBodySchema,
-        response: { 200: taskEnvelope },
+        response: { 200: taskEnvelope, ...errorResponses(400, 404) },
       },
     },
     async (request) =>
@@ -88,8 +120,19 @@ export const tasksRoutes: FastifyPluginAsyncZod<ApiRoutesOptions> = async (app, 
       ),
   );
 
-  app.delete("/tasks/:id", { schema: { params: idParamsSchema } }, async (request, reply) => {
-    await tasks.delete.execute(request.params.id);
-    return reply.code(204).send();
-  });
+  app.delete(
+    "/tasks/:id",
+    {
+      schema: {
+        tags,
+        summary: "Exclui uma tarefa",
+        params: idParamsSchema,
+        response: { 204: noContentSchema, ...errorResponses(400, 404) },
+      },
+    },
+    async (request, reply) => {
+      await tasks.delete.execute(request.params.id);
+      return reply.code(204).send(null);
+    },
+  );
 };

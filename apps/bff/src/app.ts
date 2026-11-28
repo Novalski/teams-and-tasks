@@ -6,6 +6,7 @@ import {
   type ZodTypeProvider,
 } from "fastify-type-provider-zod";
 import { API_PREFIX } from "./infra/http/api-prefix.js";
+import { registerDocs } from "./infra/http/docs.js";
 import { registerErrorHandling } from "./infra/http/errors/error-handler.js";
 import { REQUEST_ID_HEADER, resolveRequestId } from "./infra/http/request-id.js";
 import { apiRoutes } from "./infra/http/routes/api.routes.js";
@@ -21,6 +22,8 @@ export interface AppDependencies {
   /** Política do `@fastify/cors`; padrão desligado. Ver `resolveCorsOrigin`. */
   corsOrigin?: boolean | string[];
   onClose?: () => Promise<void> | void;
+  /** Swagger em `/api/docs`; padrão desligado (o server.ts usa `DOCS_ENABLED`). */
+  docs?: boolean;
 }
 
 export function createApp(options: FastifyServerOptions = {}, deps: AppDependencies = {}) {
@@ -52,6 +55,9 @@ export function createApp(options: FastifyServerOptions = {}, deps: AppDependenc
     // Sem isso, o JavaScript do navegador (Expo Web) não consegue ler o cabeçalho.
     exposedHeaders: [REQUEST_ID_HEADER],
   });
+
+  // Antes das rotas: o Swagger só documenta as rotas registradas depois dele.
+  if (deps.docs) registerDocs(app);
 
   app.register(healthRoutes, {
     checkDatabase: deps.checkDatabase ?? (async () => {}),
