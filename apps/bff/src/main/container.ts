@@ -1,4 +1,3 @@
-import { AssignTaskTeamsUseCase } from "../application/use-cases/tasks/assign-task-teams.use-case.js";
 import { CreateTaskUseCase } from "../application/use-cases/tasks/create-task.use-case.js";
 import { DeleteTaskUseCase } from "../application/use-cases/tasks/delete-task.use-case.js";
 import { GetTaskUseCase } from "../application/use-cases/tasks/get-task.use-case.js";
@@ -42,7 +41,6 @@ export function createContainer(repositories: Partial<Repositories> = {}) {
       get: new GetTaskUseCase(tasksRepository),
       update: new UpdateTaskUseCase(tasksRepository, teamsRepository),
       updateStatus: new UpdateTaskStatusUseCase(tasksRepository),
-      assignTeams: new AssignTaskTeamsUseCase(tasksRepository, teamsRepository),
       delete: new DeleteTaskUseCase(tasksRepository),
     },
   };

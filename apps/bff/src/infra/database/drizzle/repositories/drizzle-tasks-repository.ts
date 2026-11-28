@@ -1,11 +1,14 @@
-import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, or, type SQL, sql } from "drizzle-orm";
 import { Task } from "../../../../domain/entities/task.js";
+import type { Page } from "../../../../domain/repositories/pagination.js";
 import type {
-  TaskFilters,
+  FindManyTasksParams,
+  TaskSort,
   TasksRepository,
 } from "../../../../domain/repositories/tasks-repository.js";
 import type { Database } from "../client.js";
 import { tasks, taskTeams } from "../schema.js";
+import { alphabetical, containsPattern } from "../sql-helpers.js";
 import { isUuid } from "../uuid.js";
 
 type TaskRow = typeof tasks.$inferSelect;
@@ -49,9 +52,16 @@ export class DrizzleTasksRepository implements TasksRepository {
     return task ?? null;
   }
 
-  async findMany({ teamId, status }: TaskFilters = {}): Promise<Task[]> {
+  async findMany({
+    teamId,
+    status,
+    search,
+    sort,
+    limit,
+    offset,
+  }: FindManyTasksParams): Promise<Page<Task>> {
     // Nenhuma tarefa pertence a um time com id inválido.
-    if (teamId !== undefined && !isUuid(teamId)) return [];
+    if (teamId !== undefined && !isUuid(teamId)) return { items: [], total: 0 };
 
     const conditions: SQL[] = [];
 
@@ -66,13 +76,26 @@ export class DrizzleTasksRepository implements TasksRepository {
       conditions.push(inArray(tasks.id, taskIdsOfTeam));
     }
 
-    const rows = await this.db
-      .select()
-      .from(tasks)
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
-      .orderBy(asc(tasks.createdAt));
+    if (search) {
+      const pattern = containsPattern(search);
+      const matches = or(ilike(tasks.title, pattern), ilike(tasks.description, pattern));
+      if (matches) conditions.push(matches);
+    }
 
-    return this.hydrate(rows);
+    const where = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const [rows, [counted]] = await Promise.all([
+      this.db
+        .select()
+        .from(tasks)
+        .where(where)
+        .orderBy(...orderBy(sort))
+        .limit(limit)
+        .offset(offset),
+      this.db.select({ total: count() }).from(tasks).where(where),
+    ]);
+
+    return { items: await this.hydrate(rows), total: counted?.total ?? 0 };
   }
 
   async existsByTeamId(teamId: string): Promise<boolean> {
@@ -107,6 +130,23 @@ export class DrizzleTasksRepository implements TasksRepository {
 
     return rows.map((row) => Task.restore({ ...row, teamIds: teamIdsByTask.get(row.id) ?? [] }));
   }
+}
+
+/**
+ * Ordenação descrita em `FindManyTasksParams`. O enum `task_status` do Postgres
+ * já ordena na sequência em que foi declarado (`TASK_STATUSES`).
+ */
+function orderBy({ field, direction }: TaskSort): SQL[] {
+  const dir = direction === "asc" ? asc : desc;
+
+  const primary: Record<TaskSort["field"], SQL> = {
+    createdAt: dir(tasks.createdAt),
+    title: dir(alphabetical(tasks.title)),
+    status: dir(tasks.status),
+    dueDate: sql`${tasks.dueDate} ${sql.raw(direction)} nulls last`,
+  };
+
+  return [primary[field], desc(tasks.createdAt), asc(tasks.id)];
 }
 
 function toRow(task: Task): typeof tasks.$inferInsert {

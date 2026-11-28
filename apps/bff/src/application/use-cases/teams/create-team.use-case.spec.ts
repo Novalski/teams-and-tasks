@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { InMemoryTeamsRepository } from "../../../infra/database/in-memory/in-memory-teams-repository.js";
+import { TeamNameTakenError } from "../../errors/conflict-error.js";
 import { CreateTeamUseCase } from "./create-team.use-case.js";
-import { ListTeamsUseCase } from "./list-teams.use-case.js";
 
 describe("CreateTeamUseCase", () => {
   let teamsRepository: InMemoryTeamsRepository;
@@ -19,12 +19,12 @@ describe("CreateTeamUseCase", () => {
     expect(teamsRepository.items.get(team.id)).toBe(team);
   });
 
-  it("should list created teams", async () => {
+  it("should reject a name already in use, ignoring case", async () => {
     await sut.execute({ name: "Frontend", colorHex: "#3366FF" });
-    await sut.execute({ name: "Backend", colorHex: "#22AA55" });
 
-    const teams = await new ListTeamsUseCase(teamsRepository).execute();
-
-    expect(teams.map((team) => team.name)).toEqual(["Frontend", "Backend"]);
+    await expect(sut.execute({ name: "FRONTEND", colorHex: "#000000" })).rejects.toBeInstanceOf(
+      TeamNameTakenError,
+    );
+    expect(teamsRepository.items.size).toBe(1);
   });
 });

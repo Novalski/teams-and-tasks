@@ -1,5 +1,12 @@
 import { z } from "zod";
 import { TASK_STATUSES } from "../../../domain/entities/task.js";
+import {
+  DEFAULT_TASK_SORT,
+  TASK_SORT_FIELDS,
+  type TaskSort,
+  type TaskSortField,
+} from "../../../domain/repositories/tasks-repository.js";
+import { paginationQuerySchema, searchQuerySchema } from "./list-query.schemas.js";
 
 const title = z.string().trim().min(3).max(120);
 const description = z.string().trim().max(2000).nullish();
@@ -11,9 +18,25 @@ export const taskParamsSchema = z.object({
   taskId: z.uuid(),
 });
 
-export const listTasksQuerySchema = z.object({
+/** `sort=title` (crescente) ou `sort=-title` (decrescente). Padrão: `-createdAt`. */
+const sort = z
+  .string()
+  .regex(new RegExp(`^-?(${TASK_SORT_FIELDS.join("|")})$`), {
+    error: `sort must be one of ${TASK_SORT_FIELDS.join(", ")}, optionally prefixed with "-"`,
+  })
+  .transform(
+    (value): TaskSort =>
+      value.startsWith("-")
+        ? { field: value.slice(1) as TaskSortField, direction: "desc" }
+        : { field: value as TaskSortField, direction: "asc" },
+  )
+  .default(DEFAULT_TASK_SORT);
+
+export const listTasksQuerySchema = paginationQuerySchema.extend({
   teamId: z.uuid().optional(),
   status: status.optional(),
+  search: searchQuerySchema,
+  sort,
 });
 
 const taskBodySchema = z.object({
@@ -36,13 +59,8 @@ export const updateTaskStatusBodySchema = z.object({
   status,
 });
 
-export const assignTaskTeamsBodySchema = z.object({
-  teamIds,
-});
-
 export type TaskParams = z.infer<typeof taskParamsSchema>;
 export type ListTasksQuery = z.infer<typeof listTasksQuerySchema>;
 export type CreateTaskBody = z.infer<typeof createTaskBodySchema>;
 export type UpdateTaskBody = z.infer<typeof updateTaskBodySchema>;
 export type UpdateTaskStatusBody = z.infer<typeof updateTaskStatusBodySchema>;
-export type AssignTaskTeamsBody = z.infer<typeof assignTaskTeamsBodySchema>;

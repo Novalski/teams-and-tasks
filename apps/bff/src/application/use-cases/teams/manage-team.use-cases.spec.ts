@@ -3,7 +3,7 @@ import { Task } from "../../../domain/entities/task.js";
 import { Team } from "../../../domain/entities/team.js";
 import { InMemoryTasksRepository } from "../../../infra/database/in-memory/in-memory-tasks-repository.js";
 import { InMemoryTeamsRepository } from "../../../infra/database/in-memory/in-memory-teams-repository.js";
-import { TeamHasTasksError } from "../../errors/conflict-error.js";
+import { TeamHasTasksError, TeamNameTakenError } from "../../errors/conflict-error.js";
 import { TeamNotFoundError } from "../../errors/not-found-error.js";
 import { DeleteTeamUseCase } from "./delete-team.use-case.js";
 import { GetTeamUseCase } from "./get-team.use-case.js";
@@ -46,6 +46,24 @@ describe("Team management use cases", () => {
 
       expect(updated).toMatchObject({ name: "Web", colorHex: "#000000", description: "Web apps" });
       expect(teamsRepository.items.get(team.id)).toBe(updated);
+    });
+
+    it("should reject a name used by another team, ignoring case", async () => {
+      await teamsRepository.create(Team.create({ name: "Backend", colorHex: "#22AA55" }));
+      const sut = new UpdateTeamUseCase(teamsRepository);
+
+      await expect(
+        sut.execute({ teamId: team.id, name: "backend", colorHex: "#3366FF" }),
+      ).rejects.toBeInstanceOf(TeamNameTakenError);
+      expect(team.name).toBe("Frontend");
+    });
+
+    it("should allow keeping or re-casing the team's own name", async () => {
+      const sut = new UpdateTeamUseCase(teamsRepository);
+
+      const updated = await sut.execute({ teamId: team.id, name: "FRONTEND", colorHex: "#3366FF" });
+
+      expect(updated.name).toBe("FRONTEND");
     });
 
     it("should throw when the team does not exist", async () => {

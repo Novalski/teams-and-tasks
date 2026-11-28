@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
-  assignTaskTeamsBodySchema,
   createTaskBodySchema,
   listTasksQuerySchema,
   updateTaskBodySchema,
@@ -55,7 +54,6 @@ describe("task schemas", () => {
     const body = { title: "Task", teamIds: ["abc"] };
 
     expect(createTaskBodySchema.safeParse(body).success).toBe(false);
-    expect(assignTaskTeamsBodySchema.safeParse({ teamIds: ["abc"] }).success).toBe(false);
   });
 
   it("should only accept known statuses", () => {
@@ -69,13 +67,54 @@ describe("task schemas", () => {
     expect(updateTaskBodySchema.safeParse({ title: "New" }).success).toBe(true);
   });
 
-  it("should validate list filters", () => {
-    const teamId = randomUUID();
-
-    expect(listTasksQuerySchema.parse({ teamId, status: "pending" })).toEqual({
-      teamId,
-      status: "pending",
+  describe("list query", () => {
+    it("should apply defaults: page of 20, offset 0, newest first", () => {
+      expect(listTasksQuerySchema.parse({})).toEqual({
+        limit: 20,
+        offset: 0,
+        sort: { field: "createdAt", direction: "desc" },
+      });
     });
-    expect(listTasksQuerySchema.safeParse({ teamId: "x" }).success).toBe(false);
+
+    it("should validate filters", () => {
+      const teamId = randomUUID();
+
+      expect(listTasksQuerySchema.parse({ teamId, status: "pending" })).toMatchObject({
+        teamId,
+        status: "pending",
+      });
+      expect(listTasksQuerySchema.safeParse({ teamId: "x" }).success).toBe(false);
+      expect(listTasksQuerySchema.safeParse({ status: "done" }).success).toBe(false);
+    });
+
+    it("should coerce pagination from strings and enforce its limits", () => {
+      expect(listTasksQuerySchema.parse({ limit: "5", offset: "10" })).toMatchObject({
+        limit: 5,
+        offset: 10,
+      });
+      expect(listTasksQuerySchema.parse({ limit: "100" }).limit).toBe(100);
+
+      for (const query of [{ limit: "0" }, { limit: "101" }, { limit: "abc" }, { offset: "-1" }]) {
+        expect(listTasksQuerySchema.safeParse(query).success).toBe(false);
+      }
+    });
+
+    it("should trim the search and ignore it when empty", () => {
+      expect(listTasksQuerySchema.parse({ search: "  ci  " }).search).toBe("ci");
+      expect(listTasksQuerySchema.parse({ search: "   " }).search).toBeUndefined();
+    });
+
+    it.each([
+      ["title", { field: "title", direction: "asc" }],
+      ["-dueDate", { field: "dueDate", direction: "desc" }],
+      ["status", { field: "status", direction: "asc" }],
+      ["-createdAt", { field: "createdAt", direction: "desc" }],
+    ])("should parse sort=%s", (sort, expected) => {
+      expect(listTasksQuerySchema.parse({ sort }).sort).toEqual(expected);
+    });
+
+    it.each(["name", "--title", "title-", ""])("should reject sort=%j", (sort) => {
+      expect(listTasksQuerySchema.safeParse({ sort }).success).toBe(false);
+    });
   });
 });

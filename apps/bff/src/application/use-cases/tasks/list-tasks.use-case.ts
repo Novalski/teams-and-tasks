@@ -1,12 +1,14 @@
 import type { Task } from "../../../domain/entities/task.js";
-import type {
-  TaskFilters,
-  TasksRepository,
+import { DEFAULT_LIMIT, type Page } from "../../../domain/repositories/pagination.js";
+import {
+  DEFAULT_TASK_SORT,
+  type FindManyTasksParams,
+  type TasksRepository,
 } from "../../../domain/repositories/tasks-repository.js";
 import type { TeamsRepository } from "../../../domain/repositories/teams-repository.js";
 import { ensureTeamsExist } from "./ensure-teams-exist.js";
 
-export type ListTasksInput = TaskFilters;
+export type ListTasksInput = Partial<FindManyTasksParams>;
 
 export class ListTasksUseCase {
   constructor(
@@ -14,11 +16,16 @@ export class ListTasksUseCase {
     private readonly teamsRepository: TeamsRepository,
   ) {}
 
-  async execute(filters: ListTasksInput = {}): Promise<Task[]> {
+  async execute({
+    sort = DEFAULT_TASK_SORT,
+    limit = DEFAULT_LIMIT,
+    offset = 0,
+    ...filters
+  }: ListTasksInput = {}): Promise<Page<Task>> {
     if (filters.teamId !== undefined) {
       await ensureTeamsExist(this.teamsRepository, [filters.teamId]);
     }
 
-    return this.tasksRepository.findMany(filters);
+    return this.tasksRepository.findMany({ ...filters, sort, limit, offset });
   }
 }

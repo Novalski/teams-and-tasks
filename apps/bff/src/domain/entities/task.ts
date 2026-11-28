@@ -103,11 +103,6 @@ export class Task {
     this.touch();
   }
 
-  assignTeams(teamIds: string[]): void {
-    this.props.teamIds = unique(teamIds);
-    this.touch();
-  }
-
   private touch(): void {
     this.props.updatedAt = new Date();
   }

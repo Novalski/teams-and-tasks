@@ -10,3 +10,9 @@ export class TeamHasTasksError extends ConflictError {
     super(`Team ${teamId} cannot be deleted because it has linked tasks`);
   }
 }
+
+export class TeamNameTakenError extends ConflictError {
+  constructor(readonly teamName: string) {
+    super(`Team name already in use: ${teamName}`);
+  }
+}

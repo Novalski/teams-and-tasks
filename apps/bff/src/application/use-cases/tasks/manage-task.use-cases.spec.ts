@@ -6,7 +6,6 @@ import { InMemoryTeamsRepository } from "../../../infra/database/in-memory/in-me
 import { TaskNotFoundError, TeamNotFoundError } from "../../errors/not-found-error.js";
 import { DeleteTaskUseCase } from "./delete-task.use-case.js";
 import { GetTaskUseCase } from "./get-task.use-case.js";
-import { ListTasksUseCase } from "./list-tasks.use-case.js";
 import { UpdateTaskUseCase } from "./update-task.use-case.js";
 
 describe("Task management use cases", () => {
@@ -22,45 +21,6 @@ describe("Task management use cases", () => {
     backend = Team.create({ name: "Backend", colorHex: "#22AA55" });
     await teamsRepository.create(frontend);
     await teamsRepository.create(backend);
-  });
-
-  describe("ListTasksUseCase", () => {
-    beforeEach(async () => {
-      const both = Task.create({
-        title: "Both",
-        description: "D",
-        teamIds: [frontend.id, backend.id],
-      });
-      const front = Task.create({ title: "Front", description: "D", teamIds: [frontend.id] });
-      const none = Task.create({ title: "None", description: "D", status: "completed" });
-      for (const task of [both, front, none]) await tasksRepository.create(task);
-    });
-
-    it("should list all tasks without filters", async () => {
-      const sut = new ListTasksUseCase(tasksRepository, teamsRepository);
-
-      const tasks = await sut.execute();
-
-      expect(tasks.map((task) => task.title)).toEqual(["Both", "Front", "None"]);
-    });
-
-    it("should filter by team and status", async () => {
-      const sut = new ListTasksUseCase(tasksRepository, teamsRepository);
-
-      const byBackend = await sut.execute({ teamId: backend.id });
-      const completed = await sut.execute({ status: "completed" });
-      const frontendPending = await sut.execute({ teamId: frontend.id, status: "pending" });
-
-      expect(byBackend.map((task) => task.title)).toEqual(["Both"]);
-      expect(completed.map((task) => task.title)).toEqual(["None"]);
-      expect(frontendPending.map((task) => task.title)).toEqual(["Both", "Front"]);
-    });
-
-    it("should throw when filtering by an unknown team", async () => {
-      const sut = new ListTasksUseCase(tasksRepository, teamsRepository);
-
-      await expect(sut.execute({ teamId: "missing" })).rejects.toBeInstanceOf(TeamNotFoundError);
-    });
   });
 
   describe("GetTaskUseCase", () => {

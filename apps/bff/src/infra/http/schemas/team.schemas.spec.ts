@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createTeamBodySchema, teamParamsSchema, updateTeamBodySchema } from "./team.schemas.js";
+import {
+  createTeamBodySchema,
+  listTeamsQuerySchema,
+  teamParamsSchema,
+  updateTeamBodySchema,
+} from "./team.schemas.js";
 
 describe("team schemas", () => {
   it("should accept a valid team and trim its fields", () => {
@@ -48,5 +53,15 @@ describe("team schemas", () => {
 
   it("should require a uuid team id", () => {
     expect(teamParamsSchema.safeParse({ teamId: "123" }).success).toBe(false);
+  });
+
+  it("should parse the list query with defaults, coercion and trimmed search", () => {
+    expect(listTeamsQuerySchema.parse({})).toEqual({ limit: 20, offset: 0 });
+    expect(listTeamsQuerySchema.parse({ limit: "10", offset: "5", search: " web " })).toEqual({
+      limit: 10,
+      offset: 5,
+      search: "web",
+    });
+    expect(listTeamsQuerySchema.safeParse({ limit: "101" }).success).toBe(false);
   });
 });

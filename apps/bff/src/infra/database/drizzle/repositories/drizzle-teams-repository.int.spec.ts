@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { TEST_DATABASE_URL, truncateAll } from "../../../../../test/database.js";
+import { TeamNameTakenError } from "../../../../application/errors/conflict-error.js";
 import { Team } from "../../../../domain/entities/team.js";
 import { createDatabase } from "../client.js";
 import { DrizzleTeamsRepository } from "./drizzle-teams-repository.js";
@@ -115,34 +116,53 @@ describe("DrizzleTeamsRepository", () => {
     });
   });
 
-  describe("findAll", () => {
-    it("should return an empty list when there are no teams", async () => {
-      await expect(sut.findAll()).resolves.toEqual([]);
+  describe("findMany", () => {
+    beforeEach(async () => {
+      await sut.create(
+        Team.create({ name: "mobile", colorHex: "#111111", description: "Android" }),
+      );
+      await sut.create(Team.create({ name: "Backend", colorHex: "#222222", description: "APIs" }));
+      await sut.create(Team.create({ name: "Frontend", colorHex: "#333333", description: "Web" }));
     });
 
-    it("should order teams by creation date", async () => {
-      const newer = Team.restore({
-        id: randomUUID(),
-        name: "Newer",
-        colorHex: "#111111",
-        description: null,
-        createdAt: new Date("2026-02-01T00:00:00.000Z"),
-        updatedAt: new Date("2026-02-01T00:00:00.000Z"),
-      });
-      const older = Team.restore({
-        id: randomUUID(),
-        name: "Older",
-        colorHex: "#222222",
-        description: null,
-        createdAt: new Date("2026-01-01T00:00:00.000Z"),
-        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
-      });
-      await sut.create(newer);
-      await sut.create(older);
+    const names = async (params: { search?: string; limit?: number; offset?: number } = {}) =>
+      (await sut.findMany({ limit: 20, offset: 0, ...params })).items.map((team) => team.name);
 
-      const teams = await sut.findAll();
+    it("should sort teams by name ignoring case", async () => {
+      expect(await names()).toEqual(["Backend", "Frontend", "mobile"]);
+    });
 
-      expect(teams.map((team) => team.name)).toEqual(["Older", "Newer"]);
+    it("should sort accented names alphabetically (pt-BR)", async () => {
+      await sut.create(Team.create({ name: "Ágil", colorHex: "#444444" }));
+
+      expect(await names()).toEqual(["Ágil", "Backend", "Frontend", "mobile"]);
+    });
+
+    it("should search by name or description, ignoring case", async () => {
+      expect(await names({ search: "END" })).toEqual(["Backend", "Frontend"]);
+      expect(await names({ search: "android" })).toEqual(["mobile"]);
+      expect(await names({ search: "%" })).toEqual([]);
+    });
+
+    it("should paginate and report the total", async () => {
+      const page = await sut.findMany({ limit: 1, offset: 1 });
+
+      expect(page.items.map((team) => team.name)).toEqual(["Frontend"]);
+      expect(page.total).toBe(3);
+      await expect(sut.findMany({ limit: 20, offset: 0, search: "zzz" })).resolves.toEqual({
+        items: [],
+        total: 0,
+      });
+    });
+  });
+
+  describe("findByName", () => {
+    it("should find a team by exact name, ignoring case", async () => {
+      const team = Team.create({ name: "Frontend", colorHex: "#3366FF" });
+      await sut.create(team);
+
+      expect((await sut.findByName("FRONTEND"))?.id).toBe(team.id);
+      await expect(sut.findByName("Front")).resolves.toBeNull();
     });
   });
 
@@ -192,12 +212,23 @@ describe("DrizzleTeamsRepository", () => {
   });
 
   describe("unique name (database level)", () => {
-    it("should reject a team name that differs only in letter case", async () => {
+    it("should translate the unique violation on create into TeamNameTakenError", async () => {
       await sut.create(Team.create({ name: "Frontend", colorHex: "#3366FF" }));
 
       await expect(
         sut.create(Team.create({ name: "FRONTEND", colorHex: "#000000" })),
-      ).rejects.toThrow();
+      ).rejects.toBeInstanceOf(TeamNameTakenError);
+    });
+
+    it("should translate the unique violation on save into TeamNameTakenError", async () => {
+      await sut.create(Team.create({ name: "Frontend", colorHex: "#3366FF" }));
+      const backend = Team.create({ name: "Backend", colorHex: "#22AA55" });
+      await sut.create(backend);
+
+      backend.update({ name: "frontend", colorHex: "#22AA55" });
+
+      await expect(sut.save(backend)).rejects.toBeInstanceOf(TeamNameTakenError);
+      expect((await sut.findById(backend.id))?.name).toBe("Backend");
     });
   });
 });

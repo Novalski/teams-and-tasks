@@ -21,6 +21,9 @@ const timestamps = {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
 };
 
+/** Nome do índice único de `teams.name`, usado para reconhecer a violação no repositório. */
+export const TEAMS_NAME_UNIQUE_INDEX = "teams_name_lower_unique";
+
 export const teams = pgTable(
   "teams",
   {
@@ -32,7 +35,7 @@ export const teams = pgTable(
   },
   (table) => [
     // Nome único sem diferenciar maiúsculas ("Frontend" == "frontend").
-    uniqueIndex("teams_name_lower_unique").on(sql`lower(${table.name})`),
+    uniqueIndex(TEAMS_NAME_UNIQUE_INDEX).on(sql`lower(${table.name})`),
   ],
 );
 

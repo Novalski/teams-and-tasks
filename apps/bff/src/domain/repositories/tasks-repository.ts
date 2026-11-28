@@ -1,8 +1,32 @@
 import type { Task, TaskStatus } from "../entities/task.js";
+import type { Page, Pagination } from "./pagination.js";
+
+export const TASK_SORT_FIELDS = ["createdAt", "dueDate", "title", "status"] as const;
+
+export type TaskSortField = (typeof TASK_SORT_FIELDS)[number];
+
+export interface TaskSort {
+  field: TaskSortField;
+  direction: "asc" | "desc";
+}
+
+export const DEFAULT_TASK_SORT: TaskSort = { field: "createdAt", direction: "desc" };
 
 export interface TaskFilters {
   teamId?: string;
   status?: TaskStatus;
+  /** Busca parcial, sem diferenciar maiúsculas, em `title` e `description`. */
+  search?: string;
+}
+
+/**
+ * Regras de ordenação comuns a todas as implementações:
+ * - `title` em ordem alfabética pt-BR (acentos e maiúsculas não separam); `status` na ordem de `TASK_STATUSES`;
+ * - `dueDate` nulo fica sempre por último, em qualquer direção;
+ * - desempate por `createdAt` desc e depois `id`, para paginação estável.
+ */
+export interface FindManyTasksParams extends TaskFilters, Pagination {
+  sort: TaskSort;
 }
 
 export interface TasksRepository {
@@ -10,6 +34,6 @@ export interface TasksRepository {
   save(task: Task): Promise<void>;
   delete(id: string): Promise<void>;
   findById(id: string): Promise<Task | null>;
-  findMany(filters?: TaskFilters): Promise<Task[]>;
+  findMany(params: FindManyTasksParams): Promise<Page<Task>>;
   existsByTeamId(teamId: string): Promise<boolean>;
 }
