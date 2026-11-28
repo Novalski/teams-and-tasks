@@ -11,10 +11,20 @@
     "format": "biome format --write",
     "test": "pnpm -r --if-present test",
     "test:bff": "pnpm --filter bff test",
-    "test:mobile": "pnpm --filter mobile test"
+    "test:mobile": "pnpm --filter mobile test",
+    "test:integration": "pnpm --filter bff test:integration",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:generate": "pnpm --filter bff db:generate",
+    "db:migrate": "pnpm --filter bff db:migrate",
+    "db:seed": "pnpm --filter bff db:seed",
+    "db:studio": "pnpm --filter bff db:studio",
+    "docker:bff:build": "docker build -f apps/bff/Dockerfile -t teams-and-tasks-bff .",
+    "docker:bff:run": "docker run --rm -p 3333:3333 --network teams-and-tasks_default -e DATABASE_URL=postgres://teams_tasks:teams_tasks@postgres:5432/teams_tasks teams-and-tasks-bff"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "lefthook": "^2.2.3"
-  }
+  },
+  "packageManager": "pnpm@12.23.0"
 }

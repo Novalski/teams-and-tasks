@@ -12,3 +12,7 @@ ios/Pods/
 ios/build/
 
 coverage/
+
+.env
+.env.*
+!.env.example

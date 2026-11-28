@@ -1,10 +1,15 @@
 import Fastify, { type FastifyServerOptions } from "fastify";
+import { healthRoutes } from "./infra/http/routes/health.routes.js";
 
-export function createApp(options: FastifyServerOptions = {}) {
+export interface AppDependencies {
+  checkDatabase?: () => Promise<void>;
+}
+
+export function createApp(options: FastifyServerOptions = {}, deps: AppDependencies = {}) {
   const app = Fastify(options);
 
-  app.get("/health", () => {
-    return { status: "ok", service: "bff" };
+  app.register(healthRoutes, {
+    checkDatabase: deps.checkDatabase ?? (async () => {}),
   });
 
   return app;

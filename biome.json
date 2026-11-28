@@ -15,7 +15,8 @@
       "!**/.turbo",
       "!**/android",
       "!**/ios",
-      "!**/coverage"
+      "!**/coverage",
+      "!**/drizzle/meta"
     ]
   },
   "formatter": {

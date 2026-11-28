@@ -22,3 +22,4 @@ minimumReleaseAgeExclude:
   - expo-modules-core@58.2.0
   - expo-modules-jsi@58.0.24
   - expo@58.1.0
+injectWorkspacePackages: true
