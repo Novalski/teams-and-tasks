@@ -17,7 +17,7 @@ describe("Team management use cases", () => {
   beforeEach(async () => {
     teamsRepository = new InMemoryTeamsRepository();
     tasksRepository = new InMemoryTasksRepository();
-    team = Team.create({ name: "Frontend", color: "#3366FF" });
+    team = Team.create({ name: "Frontend", colorHex: "#3366FF" });
     await teamsRepository.create(team);
   });
 
@@ -34,20 +34,26 @@ describe("Team management use cases", () => {
   });
 
   describe("UpdateTeamUseCase", () => {
-    it("should update only the given fields", async () => {
+    it("should replace the team data and persist it", async () => {
       const sut = new UpdateTeamUseCase(teamsRepository);
 
-      const updated = await sut.execute({ teamId: team.id, color: "#000000" });
+      const updated = await sut.execute({
+        teamId: team.id,
+        name: "Web",
+        colorHex: "#000000",
+        description: "Web apps",
+      });
 
-      expect(updated).toMatchObject({ name: "Frontend", color: "#000000" });
+      expect(updated).toMatchObject({ name: "Web", colorHex: "#000000", description: "Web apps" });
+      expect(teamsRepository.items.get(team.id)).toBe(updated);
     });
 
     it("should throw when the team does not exist", async () => {
       const sut = new UpdateTeamUseCase(teamsRepository);
 
-      await expect(sut.execute({ teamId: "missing", name: "X" })).rejects.toBeInstanceOf(
-        TeamNotFoundError,
-      );
+      await expect(
+        sut.execute({ teamId: "missing", name: "X", colorHex: "#000000" }),
+      ).rejects.toBeInstanceOf(TeamNotFoundError);
     });
   });
 

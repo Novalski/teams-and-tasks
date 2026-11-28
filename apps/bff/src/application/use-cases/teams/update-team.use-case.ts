@@ -6,14 +6,15 @@ export interface UpdateTeamInput extends UpdateTeamProps {
   teamId: string;
 }
 
+/** Edição completa (PUT): substitui nome, cor e descrição. */
 export class UpdateTeamUseCase {
   constructor(private readonly teamsRepository: TeamsRepository) {}
 
-  async execute({ teamId, ...changes }: UpdateTeamInput): Promise<Team> {
+  async execute({ teamId, ...data }: UpdateTeamInput): Promise<Team> {
     const team = await this.teamsRepository.findById(teamId);
     if (!team) throw new TeamNotFoundError([teamId]);
 
-    team.update(changes);
+    team.update(data);
     await this.teamsRepository.save(team);
     return team;
   }

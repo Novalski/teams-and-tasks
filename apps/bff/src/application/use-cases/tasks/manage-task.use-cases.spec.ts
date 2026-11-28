@@ -18,8 +18,8 @@ describe("Task management use cases", () => {
   beforeEach(async () => {
     tasksRepository = new InMemoryTasksRepository();
     teamsRepository = new InMemoryTeamsRepository();
-    frontend = Team.create({ name: "Frontend", color: "#3366FF" });
-    backend = Team.create({ name: "Backend", color: "#22AA55" });
+    frontend = Team.create({ name: "Frontend", colorHex: "#3366FF" });
+    backend = Team.create({ name: "Backend", colorHex: "#22AA55" });
     await teamsRepository.create(frontend);
     await teamsRepository.create(backend);
   });
@@ -75,20 +75,66 @@ describe("Task management use cases", () => {
   });
 
   describe("UpdateTaskUseCase", () => {
-    it("should update only the given fields", async () => {
-      const task = Task.create({ title: "Old", description: "Keep" });
+    it("should replace every field, including teams", async () => {
+      const task = Task.create({ title: "Old", description: "D", teamIds: [frontend.id] });
       await tasksRepository.create(task);
-      const sut = new UpdateTaskUseCase(tasksRepository);
+      const sut = new UpdateTaskUseCase(tasksRepository, teamsRepository);
+
+      const updated = await sut.execute({
+        taskId: task.id,
+        title: "New",
+        description: "New description",
+        dueDate: "2026-12-31",
+        status: "completed",
+        teamIds: [backend.id],
+      });
+
+      expect(updated).toMatchObject({
+        title: "New",
+        description: "New description",
+        dueDate: "2026-12-31",
+        status: "completed",
+        teamIds: [backend.id],
+      });
+    });
+
+    it("should clear omitted optional fields and keep the status", async () => {
+      const task = Task.create({
+        title: "Old",
+        description: "D",
+        dueDate: "2026-12-31",
+        status: "in-progress",
+        teamIds: [frontend.id],
+      });
+      await tasksRepository.create(task);
+      const sut = new UpdateTaskUseCase(tasksRepository, teamsRepository);
 
       const updated = await sut.execute({ taskId: task.id, title: "New" });
 
-      expect(updated).toMatchObject({ title: "New", description: "Keep" });
+      expect(updated).toMatchObject({
+        title: "New",
+        description: null,
+        dueDate: null,
+        teamIds: [],
+        status: "in-progress",
+      });
+    });
+
+    it("should reject unknown teams and keep the task unchanged", async () => {
+      const task = Task.create({ title: "Old", teamIds: [frontend.id] });
+      await tasksRepository.create(task);
+      const sut = new UpdateTaskUseCase(tasksRepository, teamsRepository);
+
+      await expect(
+        sut.execute({ taskId: task.id, title: "New", teamIds: ["missing"] }),
+      ).rejects.toBeInstanceOf(TeamNotFoundError);
+      expect(task).toMatchObject({ title: "Old", teamIds: [frontend.id] });
     });
 
     it("should throw when the task does not exist", async () => {
-      const sut = new UpdateTaskUseCase(tasksRepository);
+      const sut = new UpdateTaskUseCase(tasksRepository, teamsRepository);
 
-      await expect(sut.execute({ taskId: "missing", title: "X" })).rejects.toBeInstanceOf(
+      await expect(sut.execute({ taskId: "missing", title: "New" })).rejects.toBeInstanceOf(
         TaskNotFoundError,
       );
     });

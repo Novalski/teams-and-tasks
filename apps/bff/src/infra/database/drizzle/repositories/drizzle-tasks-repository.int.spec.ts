@@ -16,8 +16,8 @@ describe("DrizzleTasksRepository", () => {
 
   beforeEach(async () => {
     await truncateAll(database.db);
-    frontend = Team.create({ name: "Frontend", color: "#3366FF" });
-    backend = Team.create({ name: "Backend", color: "#22AA55" });
+    frontend = Team.create({ name: "Frontend", colorHex: "#3366FF" });
+    backend = Team.create({ name: "Backend", colorHex: "#22AA55" });
     await teamsRepository.create(frontend);
     await teamsRepository.create(backend);
   });
@@ -89,6 +89,46 @@ describe("DrizzleTasksRepository", () => {
 
       await expect(tasksRepository.findMany({ teamId: "missing" })).resolves.toEqual([]);
       await expect(tasksRepository.existsByTeamId("missing")).resolves.toBe(false);
+    });
+  });
+
+  describe("description and dueDate", () => {
+    it("should persist dueDate as a date-only string", async () => {
+      const task = Task.create({ title: "Task", dueDate: "2026-12-31" });
+      await tasksRepository.create(task);
+
+      expect((await tasksRepository.findById(task.id))?.dueDate).toBe("2026-12-31");
+    });
+
+    it("should persist a task without description and dueDate", async () => {
+      const task = Task.create({ title: "Task" });
+      await tasksRepository.create(task);
+
+      const found = await tasksRepository.findById(task.id);
+
+      expect(found).toMatchObject({ description: null, dueDate: null });
+    });
+
+    it("should persist a full update, clearing omitted fields", async () => {
+      const task = Task.create({
+        title: "Old",
+        description: "D",
+        dueDate: "2026-12-31",
+        status: "in-progress",
+        teamIds: [frontend.id],
+      });
+      await tasksRepository.create(task);
+
+      task.update({ title: "New", teamIds: [backend.id] });
+      await tasksRepository.save(task);
+
+      expect(await tasksRepository.findById(task.id)).toMatchObject({
+        title: "New",
+        description: null,
+        dueDate: null,
+        status: "in-progress",
+        teamIds: [backend.id],
+      });
     });
   });
 });

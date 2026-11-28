@@ -1,28 +1,36 @@
 import { randomUUID } from "node:crypto";
+import { normalizeOptionalText } from "./normalize.js";
 
 export interface TeamProps {
   id: string;
   name: string;
-  color: string;
+  colorHex: string;
+  description: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export type CreateTeamProps = Pick<TeamProps, "name" | "color">;
+export interface CreateTeamProps {
+  name: string;
+  colorHex: string;
+  description?: string | null;
+}
 
-export type UpdateTeamProps = Partial<CreateTeamProps>;
+/** Edição completa (PUT): campos opcionais omitidos são limpos. */
+export type UpdateTeamProps = CreateTeamProps;
 
 export class Team {
   private constructor(private readonly props: TeamProps) {}
 
   static create(input: CreateTeamProps): Team {
     const now = new Date();
-    // Campos listados explicitamente: nada além de name/color vem do input,
+    // Campos listados explicitamente: nada além do esperado vem do input,
     // mesmo que o objeto recebido tenha propriedades extras em tempo de execução.
     return new Team({
       id: randomUUID(),
       name: input.name,
-      color: input.color,
+      colorHex: normalizeColorHex(input.colorHex),
+      description: normalizeOptionalText(input.description),
       createdAt: now,
       updatedAt: now,
     });
@@ -41,8 +49,12 @@ export class Team {
     return this.props.name;
   }
 
-  get color(): string {
-    return this.props.color;
+  get colorHex(): string {
+    return this.props.colorHex;
+  }
+
+  get description(): string | null {
+    return this.props.description;
   }
 
   get createdAt(): Date {
@@ -53,13 +65,19 @@ export class Team {
     return this.props.updatedAt;
   }
 
-  update({ name, color }: UpdateTeamProps): void {
-    if (name !== undefined) this.props.name = name;
-    if (color !== undefined) this.props.color = color;
+  update(input: UpdateTeamProps): void {
+    this.props.name = input.name;
+    this.props.colorHex = normalizeColorHex(input.colorHex);
+    this.props.description = normalizeOptionalText(input.description);
     this.touch();
   }
 
   private touch(): void {
     this.props.updatedAt = new Date();
   }
+}
+
+/** Guarda sempre em maiúsculas para "#3366ff" e "#3366FF" não virarem valores diferentes. */
+function normalizeColorHex(colorHex: string): string {
+  return colorHex.toUpperCase();
 }

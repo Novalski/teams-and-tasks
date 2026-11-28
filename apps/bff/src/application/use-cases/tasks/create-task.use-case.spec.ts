@@ -24,8 +24,8 @@ describe("CreateTaskUseCase", () => {
   });
 
   it("should create a task linked to many teams", async () => {
-    const frontend = Team.create({ name: "Frontend", color: "#3366FF" });
-    const backend = Team.create({ name: "Backend", color: "#22AA55" });
+    const frontend = Team.create({ name: "Frontend", colorHex: "#3366FF" });
+    const backend = Team.create({ name: "Backend", colorHex: "#22AA55" });
     await teamsRepository.create(frontend);
     await teamsRepository.create(backend);
 

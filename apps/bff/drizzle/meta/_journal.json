@@ -8,6 +8,20 @@
       "when": 1795803832228,
       "tag": "0000_sour_sunset_bain",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795836781364,
+      "tag": "0001_enable_pg_trgm",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795836912281,
+      "tag": "0002_team_description_task_due_date",
+      "breakpoints": true
     }
   ]
 }

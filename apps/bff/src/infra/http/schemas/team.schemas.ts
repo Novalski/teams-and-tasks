@@ -1,27 +1,26 @@
 import { z } from "zod";
 
-const name = z.string().trim().min(1).max(50);
-const color = z
+/** Limites alinhados às colunas do banco (teams.name varchar(80), teams.description varchar(500)). */
+const name = z.string().trim().min(1).max(80);
+const colorHex = z
   .string()
-  .regex(/^#[0-9A-Fa-f]{6}$/, { error: "Color must be a hex value like #3366FF" });
+  .regex(/^#[0-9A-Fa-f]{6}$/, { error: "colorHex must be a hex value like #3366FF" });
+const description = z.string().trim().max(500).nullish();
 
 export const teamParamsSchema = z.object({
   teamId: z.uuid(),
 });
 
-export const createTeamBodySchema = z.object({
+const teamBodySchema = z.object({
   name,
-  color,
+  colorHex,
+  description,
 });
 
-export const updateTeamBodySchema = z
-  .object({
-    name: name.optional(),
-    color: color.optional(),
-  })
-  .refine((body) => body.name !== undefined || body.color !== undefined, {
-    error: "Provide at least one field to update",
-  });
+export const createTeamBodySchema = teamBodySchema;
+
+/** PUT: mesmo formato do POST; `description` omitida é limpa. */
+export const updateTeamBodySchema = teamBodySchema;
 
 export type TeamParams = z.infer<typeof teamParamsSchema>;
 export type CreateTeamBody = z.infer<typeof createTeamBodySchema>;

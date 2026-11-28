@@ -45,7 +45,8 @@ function toRow(team: Team): typeof teams.$inferInsert {
   return {
     id: team.id,
     name: team.name,
-    color: team.color,
+    colorHex: team.colorHex,
+    description: team.description,
     createdAt: team.createdAt,
     updatedAt: team.updatedAt,
   };

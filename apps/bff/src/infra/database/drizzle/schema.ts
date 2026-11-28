@@ -1,10 +1,13 @@
+import { sql } from "drizzle-orm";
 import {
+  date,
   index,
   pgEnum,
   pgTable,
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
@@ -18,20 +21,40 @@ const timestamps = {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
 };
 
-export const teams = pgTable("teams", {
-  id: uuid("id").primaryKey(),
-  name: varchar("name", { length: 80 }).notNull(),
-  color: varchar("color", { length: 7 }).notNull(),
-  ...timestamps,
-});
+export const teams = pgTable(
+  "teams",
+  {
+    id: uuid("id").primaryKey(),
+    name: varchar("name", { length: 80 }).notNull(),
+    colorHex: varchar("color_hex", { length: 7 }).notNull(),
+    description: varchar("description", { length: 500 }),
+    ...timestamps,
+  },
+  (table) => [
+    // Nome único sem diferenciar maiúsculas ("Frontend" == "frontend").
+    uniqueIndex("teams_name_lower_unique").on(sql`lower(${table.name})`),
+  ],
+);
 
-export const tasks = pgTable("tasks", {
-  id: uuid("id").primaryKey(),
-  title: varchar("title", { length: 120 }).notNull(),
-  description: text("description").notNull(),
-  status: taskStatusEnum("status").notNull().default("pending"),
-  ...timestamps,
-});
+export const tasks = pgTable(
+  "tasks",
+  {
+    id: uuid("id").primaryKey(),
+    title: varchar("title", { length: 120 }).notNull(),
+    description: text("description"),
+    status: taskStatusEnum("status").notNull().default("pending"),
+    dueDate: date("due_date", { mode: "string" }),
+    ...timestamps,
+  },
+  (table) => [
+    index("tasks_status_idx").on(table.status),
+    index("tasks_created_at_idx").on(table.createdAt),
+    index("tasks_due_date_idx").on(table.dueDate),
+    // Busca com ILIKE '%texto%' (requer a extensão pg_trgm, habilitada na migration 0001).
+    index("tasks_title_trgm_idx").using("gin", table.title.op("gin_trgm_ops")),
+    index("tasks_description_trgm_idx").using("gin", table.description.op("gin_trgm_ops")),
+  ],
+);
 
 export const taskTeams = pgTable(
   "task_teams",

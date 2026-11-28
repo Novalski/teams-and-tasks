@@ -13,15 +13,15 @@ describe("CreateTeamUseCase", () => {
   });
 
   it("should create and persist a team", async () => {
-    const team = await sut.execute({ name: "Frontend", color: "#3366FF" });
+    const team = await sut.execute({ name: "Frontend", colorHex: "#3366FF" });
 
-    expect(team).toMatchObject({ name: "Frontend", color: "#3366FF" });
+    expect(team).toMatchObject({ name: "Frontend", colorHex: "#3366FF" });
     expect(teamsRepository.items.get(team.id)).toBe(team);
   });
 
   it("should list created teams", async () => {
-    await sut.execute({ name: "Frontend", color: "#3366FF" });
-    await sut.execute({ name: "Backend", color: "#22AA55" });
+    await sut.execute({ name: "Frontend", colorHex: "#3366FF" });
+    await sut.execute({ name: "Backend", colorHex: "#22AA55" });
 
     const teams = await new ListTeamsUseCase(teamsRepository).execute();
 

@@ -18,7 +18,7 @@ describe("AssignTaskTeamsUseCase", () => {
   });
 
   it("should replace the task teams", async () => {
-    const team = Team.create({ name: "QA", color: "#FF8800" });
+    const team = Team.create({ name: "QA", colorHex: "#FF8800" });
     await teamsRepository.create(team);
     const task = Task.create({ title: "T", description: "D" });
     await tasksRepository.create(task);
@@ -35,7 +35,7 @@ describe("AssignTaskTeamsUseCase", () => {
   });
 
   it("should throw when a team does not exist and keep the previous teams", async () => {
-    const team = Team.create({ name: "QA", color: "#FF8800" });
+    const team = Team.create({ name: "QA", colorHex: "#FF8800" });
     await teamsRepository.create(team);
     const task = Task.create({ title: "T", description: "D", teamIds: [team.id] });
     await tasksRepository.create(task);

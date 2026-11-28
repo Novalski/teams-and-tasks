@@ -19,9 +19,9 @@ const { teams, tasks } = createContainer({
 try {
   await database.db.execute(sql`TRUNCATE task_teams, tasks, teams`);
 
-  const frontend = await teams.create.execute({ name: "Frontend", color: "#FF5733" });
-  const backend = await teams.create.execute({ name: "Backend", color: "#33FF57" });
-  const devops = await teams.create.execute({ name: "DevOps", color: "#3357FF" });
+  const frontend = await teams.create.execute({ name: "Frontend", colorHex: "#FF5733" });
+  const backend = await teams.create.execute({ name: "Backend", colorHex: "#33FF57" });
+  const devops = await teams.create.execute({ name: "DevOps", colorHex: "#3357FF" });
 
   await tasks.create.execute({
     title: "Integrar app com BFF",

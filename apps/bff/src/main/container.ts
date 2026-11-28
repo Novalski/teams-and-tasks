@@ -40,7 +40,7 @@ export function createContainer(repositories: Partial<Repositories> = {}) {
       create: new CreateTaskUseCase(tasksRepository, teamsRepository),
       list: new ListTasksUseCase(tasksRepository, teamsRepository),
       get: new GetTaskUseCase(tasksRepository),
-      update: new UpdateTaskUseCase(tasksRepository),
+      update: new UpdateTaskUseCase(tasksRepository, teamsRepository),
       updateStatus: new UpdateTaskStatusUseCase(tasksRepository),
       assignTeams: new AssignTaskTeamsUseCase(tasksRepository, teamsRepository),
       delete: new DeleteTaskUseCase(tasksRepository),

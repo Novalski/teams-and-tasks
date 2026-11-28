@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { normalizeOptionalText } from "./normalize.js";
 
 export const TASK_STATUSES = ["pending", "in-progress", "completed", "cancelled"] as const;
 
@@ -7,21 +8,28 @@ export type TaskStatus = (typeof TASK_STATUSES)[number];
 export interface TaskProps {
   id: string;
   title: string;
-  description: string;
-  teamIds: string[];
+  description: string | null;
   status: TaskStatus;
+  /** Data sem horário, no formato ISO `YYYY-MM-DD`. */
+  dueDate: string | null;
+  teamIds: string[];
   createdAt: Date;
   updatedAt: Date;
 }
 
 export interface CreateTaskProps {
   title: string;
-  description: string;
-  teamIds?: string[];
+  description?: string | null;
   status?: TaskStatus;
+  dueDate?: string | null;
+  teamIds?: string[];
 }
 
-export type UpdateTaskDetailsProps = Partial<Pick<TaskProps, "title" | "description">>;
+/**
+ * Edição completa (PUT): `description`, `dueDate` e `teamIds` omitidos são limpos.
+ * `status` omitido mantém o valor atual, pois tem rota própria.
+ */
+export type UpdateTaskProps = CreateTaskProps;
 
 export class Task {
   private constructor(private readonly props: TaskProps) {}
@@ -31,9 +39,10 @@ export class Task {
     return new Task({
       id: randomUUID(),
       title: input.title,
-      description: input.description,
-      teamIds: unique(input.teamIds ?? []),
+      description: normalizeOptionalText(input.description),
       status: input.status ?? "pending",
+      dueDate: input.dueDate ?? null,
+      teamIds: unique(input.teamIds ?? []),
       createdAt: now,
       updatedAt: now,
     });
@@ -52,16 +61,20 @@ export class Task {
     return this.props.title;
   }
 
-  get description(): string {
+  get description(): string | null {
     return this.props.description;
-  }
-
-  get teamIds(): readonly string[] {
-    return [...this.props.teamIds];
   }
 
   get status(): TaskStatus {
     return this.props.status;
+  }
+
+  get dueDate(): string | null {
+    return this.props.dueDate;
+  }
+
+  get teamIds(): readonly string[] {
+    return [...this.props.teamIds];
   }
 
   get createdAt(): Date {
@@ -72,9 +85,12 @@ export class Task {
     return this.props.updatedAt;
   }
 
-  updateDetails({ title, description }: UpdateTaskDetailsProps): void {
-    if (title !== undefined) this.props.title = title;
-    if (description !== undefined) this.props.description = description;
+  update(input: UpdateTaskProps): void {
+    this.props.title = input.title;
+    this.props.description = normalizeOptionalText(input.description);
+    this.props.dueDate = input.dueDate ?? null;
+    this.props.teamIds = unique(input.teamIds ?? []);
+    if (input.status !== undefined) this.props.status = input.status;
     this.touch();
   }
 

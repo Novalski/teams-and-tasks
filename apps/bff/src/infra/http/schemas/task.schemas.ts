@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { TASK_STATUSES } from "../../../domain/entities/task.js";
 
-const title = z.string().trim().min(1).max(120);
-const description = z.string().trim().min(1).max(2000);
+const title = z.string().trim().min(3).max(120);
+const description = z.string().trim().max(2000).nullish();
 const status = z.enum(TASK_STATUSES);
+const dueDate = z.iso.date({ error: "dueDate must be a date like 2026-12-31" }).nullish();
 const teamIds = z.array(z.uuid()).max(50);
 
 export const taskParamsSchema = z.object({
@@ -15,21 +16,21 @@ export const listTasksQuerySchema = z.object({
   status: status.optional(),
 });
 
-export const createTaskBodySchema = z.object({
+const taskBodySchema = z.object({
   title,
   description,
-  teamIds: teamIds.default([]),
   status: status.optional(),
+  dueDate,
+  teamIds: teamIds.default([]),
 });
 
-export const updateTaskBodySchema = z
-  .object({
-    title: title.optional(),
-    description: description.optional(),
-  })
-  .refine((body) => body.title !== undefined || body.description !== undefined, {
-    error: "Provide at least one field to update",
-  });
+export const createTaskBodySchema = taskBodySchema;
+
+/**
+ * PUT: mesmo formato do POST. `description`, `dueDate` e `teamIds` omitidos são limpos;
+ * `status` omitido mantém o atual.
+ */
+export const updateTaskBodySchema = taskBodySchema;
 
 export const updateTaskStatusBodySchema = z.object({
   status,
