@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   createTeamBodySchema,
   listTeamsQuerySchema,
-  teamParamsSchema,
   updateTeamBodySchema,
 } from "./team.schemas.js";
 
@@ -49,10 +48,6 @@ describe("team schemas", () => {
   it("should require the full payload on update (PUT)", () => {
     expect(updateTeamBodySchema.safeParse({ colorHex: "#000000" }).success).toBe(false);
     expect(updateTeamBodySchema.safeParse({ name: "Web", colorHex: "#000000" }).success).toBe(true);
-  });
-
-  it("should require a uuid team id", () => {
-    expect(teamParamsSchema.safeParse({ teamId: "123" }).success).toBe(false);
   });
 
   it("should parse the list query with defaults, coercion and trimmed search", () => {

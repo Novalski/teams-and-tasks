@@ -2,6 +2,7 @@ import { CreateTaskUseCase } from "../application/use-cases/tasks/create-task.us
 import { DeleteTaskUseCase } from "../application/use-cases/tasks/delete-task.use-case.js";
 import { GetTaskUseCase } from "../application/use-cases/tasks/get-task.use-case.js";
 import { ListTasksUseCase } from "../application/use-cases/tasks/list-tasks.use-case.js";
+import { ResolveTaskTeamsUseCase } from "../application/use-cases/tasks/resolve-task-teams.use-case.js";
 import { UpdateTaskUseCase } from "../application/use-cases/tasks/update-task.use-case.js";
 import { UpdateTaskStatusUseCase } from "../application/use-cases/tasks/update-task-status.use-case.js";
 import { CreateTeamUseCase } from "../application/use-cases/teams/create-team.use-case.js";
@@ -42,6 +43,7 @@ export function createContainer(repositories: Partial<Repositories> = {}) {
       update: new UpdateTaskUseCase(tasksRepository, teamsRepository),
       updateStatus: new UpdateTaskStatusUseCase(tasksRepository),
       delete: new DeleteTaskUseCase(tasksRepository),
+      resolveTeams: new ResolveTaskTeamsUseCase(teamsRepository),
     },
   };
 }

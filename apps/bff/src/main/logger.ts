@@ -1,5 +1,5 @@
 import type { FastifyServerOptions } from "fastify";
-import type { Env } from "./env.js";
+import type { Env } from "./env.schema.js";
 
 export function buildLoggerOptions(env: Env): FastifyServerOptions["logger"] {
   if (env.NODE_ENV === "test") return false;

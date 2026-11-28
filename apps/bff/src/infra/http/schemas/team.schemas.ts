@@ -8,10 +8,6 @@ const colorHex = z
   .regex(/^#[0-9A-Fa-f]{6}$/, { error: "colorHex must be a hex value like #3366FF" });
 const description = z.string().trim().max(500).nullish();
 
-export const teamParamsSchema = z.object({
-  teamId: z.uuid(),
-});
-
 export const listTeamsQuerySchema = paginationQuerySchema.extend({
   search: searchQuerySchema,
 });
@@ -27,7 +23,16 @@ export const createTeamBodySchema = teamBodySchema;
 /** PUT: mesmo formato do POST; `description` omitida é limpa. */
 export const updateTeamBodySchema = teamBodySchema;
 
-export type TeamParams = z.infer<typeof teamParamsSchema>;
+export const teamResponseSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  colorHex: z.string(),
+  description: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export type TeamResponse = z.infer<typeof teamResponseSchema>;
 export type ListTeamsQuery = z.infer<typeof listTeamsQuerySchema>;
 export type CreateTeamBody = z.infer<typeof createTeamBodySchema>;
 export type UpdateTeamBody = z.infer<typeof updateTeamBodySchema>;

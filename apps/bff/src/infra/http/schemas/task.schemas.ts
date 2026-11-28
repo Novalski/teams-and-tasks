@@ -14,10 +14,6 @@ const status = z.enum(TASK_STATUSES);
 const dueDate = z.iso.date({ error: "dueDate must be a date like 2026-12-31" }).nullish();
 const teamIds = z.array(z.uuid()).max(50);
 
-export const taskParamsSchema = z.object({
-  taskId: z.uuid(),
-});
-
 /** `sort=title` (crescente) ou `sort=-title` (decrescente). Padrão: `-createdAt`. */
 const sort = z
   .string()
@@ -59,7 +55,25 @@ export const updateTaskStatusBodySchema = z.object({
   status,
 });
 
-export type TaskParams = z.infer<typeof taskParamsSchema>;
+/** Time embutido na tarefa: o suficiente para o chip colorido do app. */
+export const taskTeamResponseSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  colorHex: z.string(),
+});
+
+export const taskResponseSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  description: z.string().nullable(),
+  status,
+  dueDate: z.iso.date().nullable(),
+  teams: z.array(taskTeamResponseSchema),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export type TaskResponse = z.infer<typeof taskResponseSchema>;
 export type ListTasksQuery = z.infer<typeof listTasksQuerySchema>;
 export type CreateTaskBody = z.infer<typeof createTaskBodySchema>;
 export type UpdateTaskBody = z.infer<typeof updateTaskBodySchema>;
