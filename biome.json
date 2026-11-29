@@ -43,5 +43,51 @@
     "parser": {
       "tailwindDirectives": true
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/mobile/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/features/*/**"],
+                    "message": "Importe outra feature só pelo index: @/features/<nome>. Dentro da própria feature, use caminho relativo."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/mobile/src/shared/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/features/*/**"],
+                    "message": "Importe outra feature só pelo index: @/features/<nome>. Dentro da própria feature, use caminho relativo."
+                  },
+                  {
+                    "group": ["@/features/**", "@/app/**"],
+                    "message": "shared/ não depende de features nem de rotas."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
 import { cn } from "@/shared/lib/cn";
 import { readableTextColor } from "@/shared/lib/color";

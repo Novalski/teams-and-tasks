@@ -54,6 +54,7 @@
       "<rootDir>/jest.setup.ts"
     ],
     "moduleNameMapper": {
+      "\\.css$": "<rootDir>/src/test-utils/style-mock.ts",
       "^@/(.*)$": "<rootDir>/src/$1"
     },
     "transformIgnorePatterns": [

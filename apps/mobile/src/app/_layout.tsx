@@ -30,8 +30,16 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider value={navigationTheme}>
+          {/* Stack sem abas: a Home é o menu (cards e resumo levam às listas). */}
           <Stack screenOptions={{ headerRight: renderHeaderRight }}>
             <Stack.Screen name="index" options={{ title: "Teams & Tasks" }} />
+            <Stack.Screen name="teams/index" options={{ title: "Times" }} />
+            <Stack.Screen name="teams/new" options={{ title: "Novo time" }} />
+            <Stack.Screen name="teams/[id]" options={{ title: "Editar time" }} />
+            <Stack.Screen name="tasks/index" options={{ title: "Tarefas" }} />
+            <Stack.Screen name="tasks/new" options={{ title: "Nova tarefa" }} />
+            <Stack.Screen name="tasks/[id]" options={{ title: "Editar tarefa" }} />
+            <Stack.Screen name="+not-found" options={{ title: "Não encontrada" }} />
           </Stack>
           <StatusBar style={theme === "dark" ? "light" : "dark"} />
         </ThemeProvider>

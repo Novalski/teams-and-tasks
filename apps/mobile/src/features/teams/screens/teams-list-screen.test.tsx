@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react-native";
-import HomeScreen from "@/app/index";
 import { fakeResponse, mockFetch } from "@/test-utils/fetch";
 import { QueryWrapper } from "@/test-utils/query";
+import { TeamsListScreen } from "./teams-list-screen";
 
 let fetchMock: ReturnType<typeof mockFetch>["fetchMock"];
 let restore: () => void;
@@ -12,7 +12,7 @@ beforeEach(() => {
 
 afterEach(() => restore());
 
-describe("HomeScreen (provisória)", () => {
+describe("TeamsListScreen (esqueleto)", () => {
   it("lista os times da API como chips", async () => {
     const teams = [
       { id: "1", name: "Backend", colorHex: "#22AA55" },
@@ -22,7 +22,7 @@ describe("HomeScreen (provisória)", () => {
       fakeResponse(200, { data: teams, meta: { total: 2, limit: 100, offset: 0 } }),
     );
 
-    await render(<HomeScreen />, { wrapper: QueryWrapper });
+    await render(<TeamsListScreen />, { wrapper: QueryWrapper });
 
     expect(await screen.findByText("Backend")).toBeOnTheScreen();
     expect(screen.getByText("QA")).toBeOnTheScreen();
@@ -32,7 +32,7 @@ describe("HomeScreen (provisória)", () => {
   it("mostra o estado de erro sem conexão", async () => {
     fetchMock.mockRejectedValue(new TypeError("Network request failed"));
 
-    await render(<HomeScreen />, { wrapper: QueryWrapper });
+    await render(<TeamsListScreen />, { wrapper: QueryWrapper });
 
     expect(await screen.findByText("Sem conexão com o servidor.")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeOnTheScreen();

@@ -1,0 +1,57 @@
+import { renderRouter, screen } from "expo-router/testing-library";
+
+// Usa a pasta de rotas real (com o _layout de verdade) para conferir que cada URL
+// chega na tela certa com os parâmetros certos.
+// Relativo à raiz do Jest (apps/mobile).
+const APP_DIR = "./src/app";
+
+async function open(url: string) {
+  await renderRouter(APP_DIR, { initialUrl: url });
+}
+
+describe("rotas do app", () => {
+  it("/ abre a Home", async () => {
+    await open("/");
+
+    expect(await screen.findByText("Visão geral de equipes e tarefas")).toBeOnTheScreen();
+    expect(screen).toHavePathname("/");
+  });
+
+  it("/tasks repassa os filtros da URL para a lista", async () => {
+    await open("/tasks?status=pending,in-progress&dueBefore=2026-11-29");
+
+    expect(
+      await screen.findByText("Filtros: Pendente ou Em andamento · prazo antes de 29/11/2026"),
+    ).toBeOnTheScreen();
+  });
+
+  it("/tasks/new abre o formulário de criação", async () => {
+    await open("/tasks/new");
+
+    expect(await screen.findByText("Nova tarefa", { exact: true })).toBeOnTheScreen();
+  });
+
+  it("/tasks/[id] repassa o id", async () => {
+    await open("/tasks/42");
+
+    expect(await screen.findByText(/Tarefa 42/)).toBeOnTheScreen();
+  });
+
+  it("/teams/new abre o formulário de criação de time", async () => {
+    await open("/teams/new");
+    expect(await screen.findByText("Novo time", { exact: true })).toBeOnTheScreen();
+  });
+
+  it("/teams/[id] repassa o id", async () => {
+    await open("/teams/abc");
+
+    expect(await screen.findByText(/Time abc/)).toBeOnTheScreen();
+  });
+
+  it("rota desconhecida mostra a tela de não encontrada", async () => {
+    await open("/nada-aqui");
+
+    expect(await screen.findByText("Tela não encontrada")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Ir para o início" })).toBeOnTheScreen();
+  });
+});
