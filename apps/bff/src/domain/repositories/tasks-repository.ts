@@ -1,9 +1,9 @@
+import type { TaskSortField } from "@teams-and-tasks/contracts";
 import type { Task, TaskStatus } from "../entities/task.js";
 import type { Page, Pagination } from "./pagination.js";
 
-export const TASK_SORT_FIELDS = ["createdAt", "dueDate", "title", "status"] as const;
-
-export type TaskSortField = (typeof TASK_SORT_FIELDS)[number];
+/** Definidos em @teams-and-tasks/contracts, compartilhados com o app. */
+export { TASK_SORT_FIELDS, type TaskSortField } from "@teams-and-tasks/contracts";
 
 export interface TaskSort {
   field: TaskSortField;

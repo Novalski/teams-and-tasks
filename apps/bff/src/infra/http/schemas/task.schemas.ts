@@ -1,21 +1,18 @@
+import {
+  TASK_SORT_FIELDS,
+  taskBodySchema,
+  taskResponseSchema,
+  taskStatusSchema,
+  taskTeamResponseSchema,
+  updateTaskStatusBodySchema,
+} from "@teams-and-tasks/contracts";
 import { z } from "zod";
-import { TASK_STATUSES } from "../../../domain/entities/task.js";
 import {
   DEFAULT_TASK_SORT,
-  TASK_SORT_FIELDS,
   type TaskSort,
   type TaskSortField,
 } from "../../../domain/repositories/tasks-repository.js";
 import { paginationQuerySchema, searchQuerySchema } from "./list-query.schemas.js";
-
-const title = z.string().trim().min(3).max(120).describe("3 a 120 caracteres");
-const description = z.string().trim().max(2000).nullish();
-const status = z.enum(TASK_STATUSES);
-const dueDate = z.iso
-  .date({ error: "dueDate must be a date like 2026-12-31" })
-  .nullish()
-  .describe("Data sem horário (YYYY-MM-DD)");
-const teamIds = z.array(z.uuid()).max(50).describe("Ids dos times (substitui os atuais no PUT)");
 
 /** `sort=title` (crescente) ou `sort=-title` (decrescente). Padrão: `-createdAt`. */
 const sort = z
@@ -36,17 +33,9 @@ const sort = z
 
 export const listTasksQuerySchema = paginationQuerySchema.extend({
   teamId: z.uuid().optional().describe("Somente tarefas deste time"),
-  status: status.optional().describe("Somente tarefas com este status"),
+  status: taskStatusSchema.optional().describe("Somente tarefas com este status"),
   search: searchQuerySchema.describe("Busca em title e description"),
   sort,
-});
-
-const taskBodySchema = z.object({
-  title,
-  description,
-  status: status.optional(),
-  dueDate,
-  teamIds: teamIds.default([]),
 });
 
 export const createTaskBodySchema = taskBodySchema;
@@ -57,27 +46,7 @@ export const createTaskBodySchema = taskBodySchema;
  */
 export const updateTaskBodySchema = taskBodySchema;
 
-export const updateTaskStatusBodySchema = z.object({
-  status,
-});
-
-/** Time embutido na tarefa: o suficiente para o chip colorido do app. */
-export const taskTeamResponseSchema = z.object({
-  id: z.uuid(),
-  name: z.string(),
-  colorHex: z.string(),
-});
-
-export const taskResponseSchema = z.object({
-  id: z.uuid(),
-  title: z.string(),
-  description: z.string().nullable(),
-  status,
-  dueDate: z.iso.date().nullable(),
-  teams: z.array(taskTeamResponseSchema),
-  createdAt: z.iso.datetime(),
-  updatedAt: z.iso.datetime(),
-});
+export { taskResponseSchema, taskTeamResponseSchema, updateTaskStatusBodySchema };
 
 export type TaskResponse = z.infer<typeof taskResponseSchema>;
 export type ListTasksQuery = z.infer<typeof listTasksQuerySchema>;

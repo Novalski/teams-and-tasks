@@ -1,5 +1,5 @@
-export const DEFAULT_LIMIT = 20;
-export const MAX_LIMIT = 100;
+/** Definidos em @teams-and-tasks/contracts, compartilhados com o app. */
+export { DEFAULT_LIMIT, MAX_LIMIT } from "@teams-and-tasks/contracts";
 
 export interface Pagination {
   limit: number;

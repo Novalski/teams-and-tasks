@@ -12,7 +12,7 @@ COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
   pnpm install --frozen-lockfile --filter bff...
 
-RUN pnpm --filter bff build
+RUN pnpm --filter bff... build
 RUN pnpm --filter bff deploy --prod /prod/bff
 
 # ---------- runtime ----------

@@ -1,3 +1,4 @@
+import { SEARCH_MAX } from "@teams-and-tasks/contracts";
 import { z } from "zod";
 import { DEFAULT_LIMIT, MAX_LIMIT } from "../../../domain/repositories/pagination.js";
 
@@ -17,7 +18,7 @@ export const paginationQuerySchema = z.object({
 export const searchQuerySchema = z
   .string()
   .trim()
-  .max(100)
+  .max(SEARCH_MAX)
   .optional()
   .transform((value) => value || undefined)
   .describe("Busca parcial, sem diferenciar maiúsculas");

@@ -1,3 +1,4 @@
+import { TASK_LIMITS, TEAM_LIMITS } from "@teams-and-tasks/contracts";
 import { sql } from "drizzle-orm";
 import {
   date,
@@ -28,9 +29,9 @@ export const teams = pgTable(
   "teams",
   {
     id: uuid("id").primaryKey(),
-    name: varchar("name", { length: 80 }).notNull(),
+    name: varchar("name", { length: TEAM_LIMITS.NAME_MAX }).notNull(),
     colorHex: varchar("color_hex", { length: 7 }).notNull(),
-    description: varchar("description", { length: 500 }),
+    description: varchar("description", { length: TEAM_LIMITS.DESCRIPTION_MAX }),
     ...timestamps,
   },
   (table) => [
@@ -43,7 +44,7 @@ export const tasks = pgTable(
   "tasks",
   {
     id: uuid("id").primaryKey(),
-    title: varchar("title", { length: 120 }).notNull(),
+    title: varchar("title", { length: TASK_LIMITS.TITLE_MAX }).notNull(),
     description: text("description"),
     status: taskStatusEnum("status").notNull().default("pending"),
     dueDate: date("due_date", { mode: "string" }),

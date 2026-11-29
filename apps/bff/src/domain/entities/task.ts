@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
+import type { TaskStatus } from "@teams-and-tasks/contracts";
 import { normalizeOptionalText } from "./normalize.js";
 
-export const TASK_STATUSES = ["pending", "in-progress", "completed", "cancelled"] as const;
-
-export type TaskStatus = (typeof TASK_STATUSES)[number];
+/** Definidos em @teams-and-tasks/contracts, compartilhados com o app. */
+export { TASK_STATUSES, type TaskStatus } from "@teams-and-tasks/contracts";
 
 export interface TaskProps {
   id: string;
