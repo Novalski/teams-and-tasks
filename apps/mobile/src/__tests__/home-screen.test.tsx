@@ -1,13 +1,40 @@
-import { TASK_STATUSES } from "@teams-and-tasks/contracts";
-import { renderRouter, screen } from "expo-router/testing-library";
+import { render, screen } from "@testing-library/react-native";
 import HomeScreen from "@/app/index";
+import { fakeResponse, mockFetch } from "@/test-utils/fetch";
+import { QueryWrapper } from "@/test-utils/query";
 
-describe("HomeScreen", () => {
-  it("lista os status vindos do pacote de contratos", async () => {
-    await renderRouter({ index: HomeScreen }, { initialUrl: "/" });
+let fetchMock: ReturnType<typeof mockFetch>["fetchMock"];
+let restore: () => void;
 
-    for (const status of TASK_STATUSES) {
-      expect(screen.getByText(status)).toBeOnTheScreen();
-    }
+beforeEach(() => {
+  ({ fetchMock, restore } = mockFetch());
+});
+
+afterEach(() => restore());
+
+describe("HomeScreen (provisória)", () => {
+  it("lista os times da API como chips", async () => {
+    const teams = [
+      { id: "1", name: "Backend", colorHex: "#22AA55" },
+      { id: "2", name: "QA", colorHex: "#E53935" },
+    ].map((team) => ({ ...team, description: null, createdAt: "", updatedAt: "" }));
+    fetchMock.mockResolvedValue(
+      fakeResponse(200, { data: teams, meta: { total: 2, limit: 100, offset: 0 } }),
+    );
+
+    await render(<HomeScreen />, { wrapper: QueryWrapper });
+
+    expect(await screen.findByText("Backend")).toBeOnTheScreen();
+    expect(screen.getByText("QA")).toBeOnTheScreen();
+    expect(screen.getByText(/2 times/)).toBeOnTheScreen();
+  });
+
+  it("mostra o estado de erro sem conexão", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Network request failed"));
+
+    await render(<HomeScreen />, { wrapper: QueryWrapper });
+
+    expect(await screen.findByText("Sem conexão com o servidor.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeOnTheScreen();
   });
 });

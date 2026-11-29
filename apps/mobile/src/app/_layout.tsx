@@ -14,7 +14,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <Stack />
+        <Stack>
+          <Stack.Screen name="index" options={{ title: "Teams & Tasks" }} />
+        </Stack>
         <StatusBar style="dark" />
       </QueryClientProvider>
     </SafeAreaProvider>
