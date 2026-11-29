@@ -36,6 +36,18 @@ function resolveChipClassName({
   return "border border-border bg-surface";
 }
 
+// Chip colorido por classe (ex.: status) usa texto branco; o contraste é revisto com o StatusButton.
+function resolveChipTextClassName({
+  isColored,
+  selected,
+}: Pick<ResolveChipClassNameParams, "isColored" | "selected">): string {
+  if (isColored) {
+    return "text-white";
+  }
+
+  return selected ? "text-primary-foreground" : "text-foreground";
+}
+
 export function Chip({
   label,
   colorHex,
@@ -52,7 +64,7 @@ export function Chip({
   );
   const textClass = cn(
     "text-xs font-medium",
-    !colorHex && (isColored || selected ? "text-white" : "text-foreground"),
+    !colorHex && resolveChipTextClassName({ isColored, selected }),
   );
   const content = (
     <Text

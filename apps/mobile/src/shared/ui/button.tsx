@@ -13,7 +13,7 @@ const CONTAINER: Record<ButtonVariant, string> = {
 const LABEL: Record<ButtonVariant, string> = {
   primary: "text-primary-foreground",
   secondary: "text-foreground",
-  danger: "text-white",
+  danger: "text-danger-foreground",
   ghost: "text-primary",
 };
 
@@ -21,7 +21,7 @@ const LABEL: Record<ButtonVariant, string> = {
 const SPINNER: Record<ButtonVariant, string> = {
   primary: "accent-primary-foreground",
   secondary: "accent-foreground",
-  danger: "accent-white",
+  danger: "accent-danger-foreground",
   ghost: "accent-primary",
 };
 

@@ -1,17 +1,42 @@
 @import "tailwindcss";
 @import "uniwind";
 
-/* Tokens do app: viram classes como bg-primary, text-muted, border-border, bg-status-pending. */
-@theme {
-  --color-primary: #3366ff;
-  --color-primary-foreground: #ffffff;
-  --color-background: #f6f7f9;
-  --color-surface: #ffffff;
-  --color-foreground: #1b1f24;
-  --color-muted: #6b7280;
-  --color-border: #e5e7eb;
-  --color-danger: #e53935;
+/*
+ * Tokens por tema: viram classes como bg-primary, text-muted, border-border.
+ * O Uniwind exige as mesmas variáveis nos dois temas.
+ * No escuro, primary/danger são mais claros e o texto sobre eles é escuro,
+ * para passar no contraste WCAG AA tanto como fundo quanto como texto.
+ */
+@layer theme {
+  :root {
+    @variant light {
+      --color-primary: #3366ff;
+      --color-primary-foreground: #ffffff;
+      --color-background: #f6f7f9;
+      --color-surface: #ffffff;
+      --color-foreground: #1b1f24;
+      --color-muted: #6b7280;
+      --color-border: #e5e7eb;
+      --color-danger: #d32f2f;
+      --color-danger-foreground: #ffffff;
+    }
 
+    @variant dark {
+      --color-primary: #7c9cff;
+      --color-primary-foreground: #0f1115;
+      --color-background: #0f1115;
+      --color-surface: #1a1d23;
+      --color-foreground: #e6e8eb;
+      --color-muted: #9ca3af;
+      --color-border: #2a2f37;
+      --color-danger: #f87171;
+      --color-danger-foreground: #0f1115;
+    }
+  }
+}
+
+/* Iguais nos dois temas; o uso (e o contraste) é definido junto com o StatusButton. */
+@theme {
   --color-status-pending: #f59e0b;
   --color-status-in-progress: #3b82f6;
   --color-status-completed: #16a34a;
