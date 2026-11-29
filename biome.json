@@ -16,7 +16,9 @@
       "!**/android",
       "!**/ios",
       "!**/coverage",
-      "!**/drizzle/meta"
+      "!**/drizzle/meta",
+      "!**/uniwind-types.d.ts",
+      "!**/expo-env.d.ts"
     ]
   },
   "formatter": {
@@ -35,6 +37,11 @@
     "formatter": {
       "quoteStyle": "double",
       "trailingCommas": "all"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
     }
   }
 }

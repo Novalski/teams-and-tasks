@@ -1,0 +1,19 @@
+@import "tailwindcss";
+@import "uniwind";
+
+/* Tokens do app: viram classes como bg-primary, text-muted, border-border, bg-status-pending. */
+@theme {
+  --color-primary: #3366ff;
+  --color-primary-foreground: #ffffff;
+  --color-background: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-foreground: #1b1f24;
+  --color-muted: #6b7280;
+  --color-border: #e5e7eb;
+  --color-danger: #e53935;
+
+  --color-status-pending: #f59e0b;
+  --color-status-in-progress: #3b82f6;
+  --color-status-completed: #e53935;
+  --color-status-cancelled: #9ca3af;
+}

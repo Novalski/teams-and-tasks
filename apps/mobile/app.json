@@ -1,8 +1,9 @@
 {
   "expo": {
-    "name": "mobile",
-    "slug": "mobile",
+    "name": "Teams & Tasks",
+    "slug": "teams-and-tasks",
     "version": "1.0.0",
+    "scheme": "teamsandtasks",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -20,6 +21,10 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": ["expo-router", "@react-native-community/datetimepicker"],
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }
