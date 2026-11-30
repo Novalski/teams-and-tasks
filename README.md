@@ -21,16 +21,22 @@ Uma tarefa pode pertencer a vários times, e os nomes dos times aparecem na cor 
 ## Sumário
 
 - [Telas](#telas)
-- [Como rodar localmente](#como-rodar-localmente)
-- [Scripts](#scripts)
-- [Variáveis de ambiente](#variáveis-de-ambiente)
-- [API](#api)
-- [Exemplos de requests](#exemplos-de-requests)
+- [1. Decisões arquiteturais](#1-decisões-arquiteturais)
+  - [Por que PostgreSQL](#por-que-postgresql)
+  - [Organização do monorepo](#organização-do-monorepo)
+  - [Camadas do backend](#camadas-do-backend)
+  - [Organização do app](#organização-do-app)
+  - [Por que essas bibliotecas e padrões](#por-que-essas-bibliotecas-e-padrões)
+  - [Outras decisões](#outras-decisões)
+- [2. Modelo de dados](#2-modelo-de-dados)
+  - [Migrations, seed e reprodutibilidade](#migrations-seed-e-reprodutibilidade)
+- [3. Como rodar o projeto](#3-como-rodar-o-projeto)
+  - [Scripts](#scripts)
+  - [Variáveis de ambiente](#variáveis-de-ambiente)
+- [4. API e exemplos de requisições](#4-api-e-exemplos-de-requisições)
+- [5. O que faria diferente em produção](#5-o-que-faria-diferente-em-produção)
 - [Testes e qualidade](#testes-e-qualidade)
-- [Arquitetura](#arquitetura)
-- [Decisões técnicas](#decisões-técnicas)
 - [Roteiro de teste manual](#roteiro-de-teste-manual)
-- [Docker e homologação](#docker-e-homologação)
 
 ---
 
@@ -59,11 +65,194 @@ O que o app faz:
 
 ---
 
-## Como rodar localmente
+## 1. Decisões arquiteturais
+
+### Por que PostgreSQL
+
+Os dados são **relacionais por natureza**: uma tarefa pertence a zero ou mais times, e um time tem várias tarefas (N:N). O Postgres garante essas regras no próprio banco e oferece recursos que o app usa de verdade:
+
+| Necessidade                                    | Como o Postgres resolve                                                                      |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Vínculo tarefa ↔ time sempre válido            | Chaves estrangeiras na tabela `task_teams` (com `cascade` e `restrict`, ver o modelo abaixo) |
+| Nome de time único, sem diferenciar maiúsculas | Índice único em `lower(name)`: sem condição de corrida entre duas requisições                |
+| Ordem alfabética em português                  | Collation ICU `pt-BR-x-icu` ("agenda", "Ágil", "Beta")                                       |
+| Busca parcial em título e descrição            | Extensão `pg_trgm` com índices GIN para `ILIKE '%texto%'`                                    |
+| Prazo sem fuso horário                         | Tipo `date` (sem horário)                                                                    |
+| Resumo da Home rápido                          | `count(...)` com `case when` numa única consulta                                             |
+| Status com valores fechados                    | Enum `task_status`, que também define a ordem de `sort=status`                               |
+
+Alternativas consideradas:
+
+- **SQLite:** ótimo para um app local, mas não tem collation ICU nem trigram, e concorrência de escrita é limitada para uma API.
+- **MongoDB:** o N:N e a integridade (time inexistente, excluir time com tarefas) teriam de ser garantidos no código, e a ordenação/busca em pt-BR exigiria configuração extra.
+
+O acesso ao banco é feito com **Drizzle ORM**: schema em TypeScript (tipos derivados das tabelas), SQL previsível (sem "mágica" de lazy loading) e migrations geradas como SQL versionado.
+
+### Organização do monorepo
+
+```
+apps/
+├── bff/          API Fastify (camadas abaixo)
+└── mobile/       App Expo
+packages/
+└── contracts/    Schemas Zod, tipos e limites compartilhados (compilado em dist/; refeito no postinstall)
+```
+
+`packages/contracts` é a fonte única dos formatos: o BFF valida as requisições com esses schemas e o app usa os mesmos tipos e limites nos formulários (ex.: título com no mínimo 3 caracteres). Mudar um limite muda os dois lados.
+
+### Camadas do backend
+
+```
+apps/bff/src
+├── domain/          Entidades (Team, Task) e contratos dos repositórios — sem dependências externas
+├── application/     Use cases (regras: nome único, times existentes, bloqueio de exclusão, resumo) e erros
+├── infra/
+│   ├── database/    Repositórios Drizzle (Postgres) e InMemory (testes), migrations, seed
+│   └── http/        Rotas Fastify, schemas Zod, presenters, envelopes, tratamento de erros, Swagger
+├── main/            Composition root (container), env, logger, CORS, graceful shutdown
+├── app.ts           Monta o Fastify (usado pelo servidor e pelos testes)
+└── server.ts        Entrada: conecta o banco, injeta os repositórios Drizzle e sobe o servidor
+```
+
+- **Dependências apontam para dentro:** `infra` → `application` → `domain`. Os use cases só conhecem as interfaces dos repositórios, não o banco nem o HTTP.
+- **Injeção de dependência manual:** `main/container.ts` é o único lugar que conhece as implementações. Os testes passam repositórios InMemory; o servidor, os Drizzle. Sem framework de DI: o grafo é pequeno e fica explícito.
+- **Zod em todas as bordas:** variáveis de ambiente, entrada HTTP (body, query, params) e saída (as respostas são validadas contra o schema, que também gera o Swagger).
+- **Erros com códigos estáveis:** os use cases lançam erros de domínio (`TeamNotFoundError`, `TeamHasTasksError`…), e a camada HTTP os traduz para o envelope `{ error: { code, message, details? } }` com o status certo.
+
+### Organização do app
+
+```
+apps/mobile/src
+├── app/             Rotas do Expo Router (finas: só repassam parâmetros para a tela da feature)
+├── features/
+│   ├── home/        Resumo e atalhos
+│   ├── tasks/       Lista, filtros, StatusButton, visualizar, formulário
+│   └── teams/       Lista, formulário, seletor de cor
+│       └── <feature>/  api/ · hooks/ · components/ · screens/ · schemas/ · query-keys.ts · index.ts
+├── shared/          api (http client, erros, query client), ui, theme, lib, hooks, config
+└── test-utils/      Fixtures, fetch falso e wrapper com os provedores
+```
+
+- **Telas só com layout:** as regras de cada tela ficam num hook `use<Tela>Screen` (dados, estado e ações); a tela só desenha. Isso deixa os hooks testáveis sem UI e as telas testáveis com o hook mockado.
+- **Fronteiras checadas pelo Biome:** outra feature só é importada pelo `index.ts` dela, e `shared/` não importa features nem rotas. Dependências entre features: `home → tasks → teams`.
+- **Cache entre features:** chaves do TanStack Query com raízes em `shared/api/query-roots.ts`, para uma feature invalidar o cache de outra sem importá-la (salvar um time invalida tarefas e o resumo).
+
+### Por que essas bibliotecas e padrões
+
+| Escolha                          | Por quê                                                                                                                                                                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **TanStack Query (React Query)** | Quase todo o estado do app é **estado do servidor**. Ele cuida de cache, carregamento, nova tentativa, paginação infinita, invalidação depois de salvar e da troca de status otimista com rollback — código que teria de ser escrito à mão. |
+| **Sem Zustand/Redux**            | Não há estado global de cliente que justifique uma store: o tema fica no Uniwind (persistido no AsyncStorage), os filtros ficam na URL e o resto é estado local de cada tela.                                                               |
+| **Filtros na URL**               | A lista filtrada vira um link (`/tasks?status=…&teamId=…`): os números da Home e o toque num time só navegam, e deep links funcionam.                                                                                                       |
+| **React Hook Form + Zod**        | Formulários sem re-render a cada tecla e validação declarativa com os limites dos contracts; erros 400 do servidor voltam para o campo certo pelo `details[].path`.                                                                         |
+| **Uniwind (Tailwind 4)**         | Estilo por classes sem styled-components, com tokens de cor no `global.css` e variantes claro/escuro.                                                                                                                                       |
+| **Expo Router**                  | Rotas por arquivo, deep links e rotas tipadas (um link para uma rota inexistente não compila).                                                                                                                                              |
+| **Fastify + Zod + Swagger**      | Validação e documentação saem do mesmo schema; Fastify é rápido e tem injeção de requisições para testar rotas sem subir servidor.                                                                                                          |
+| **Hooks `use*Screen`**           | Separa regra de layout; facilita testes e revisões.                                                                                                                                                                                         |
+
+### Outras decisões
+
+**API**
+
+- **Excluir time com tarefas é bloqueado** (409 `TEAM_HAS_TASKS`), em vez de desvincular silenciosamente.
+- **`PATCH /tasks/:id/status`** além do PUT: as ações rápidas do app enviam só `{ status }`.
+- **`GET /:id`** para times e tarefas (não estava na especificação; usado nas telas de detalhe e edição).
+- **Status `cancelled`** além de `pending`, `in-progress` e `completed`.
+- **`today` vem do app** no resumo e no filtro de atrasadas: o servidor roda em UTC e, à noite no Brasil, já estaria no dia seguinte.
+
+**App**
+
+- **Troca de status otimista:** o selo muda na hora em todas as listas em cache; se a API recusar, volta ao anterior e mostra o erro. Depois sempre revalida, porque o status pode tirar a tarefa de um filtro e muda os números da Home.
+- **Dados em cache quando a rede falha:** se uma atualização falha, a tela mantém o que já tinha e mostra um aviso com "Tentar novamente".
+- **Toast próprio** (sem biblioteca): um provider na raiz, em volta da navegação, para o aviso de "salvo" continuar visível depois de voltar à lista.
+- **Erros de validação no campo, erros gerais em toast:** o que a pessoa pode corrigir fica junto do campo; sem conexão, servidor fora etc. aparecem como aviso.
+- **Cores com contraste verificado:** o verde primário e as cores de status foram escolhidos para texto branco legível nos dois temas; o primário nunca é usado como cor de texto. Texto sobre a cor de um time é preto ou branco, o que tiver mais contraste.
+- **Tema escuro como padrão**, com claro e "sistema"; a escolha persiste no aparelho e é lida antes do primeiro render (a splash segura até lá).
+- **Acessibilidade:** rótulos e estados (selecionado, expandido, marcado) em todos os controles, alvos de toque de ~44px e avisos anunciados ao leitor de tela.
+
+---
+
+## 2. Modelo de dados
+
+```mermaid
+erDiagram
+    teams ||--o{ task_teams : "tem"
+    tasks ||--o{ task_teams : "pertence a"
+
+    teams {
+        uuid id PK
+        varchar(80) name "único, sem diferenciar maiúsculas"
+        varchar(7) color_hex "#RRGGBB"
+        varchar(500) description "opcional"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    tasks {
+        uuid id PK
+        varchar(120) title
+        text description "opcional"
+        task_status status "pending | in-progress | completed | cancelled"
+        date due_date "opcional, sem horário"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    task_teams {
+        uuid task_id PK, FK "ON DELETE CASCADE"
+        uuid team_id PK, FK "ON DELETE RESTRICT"
+    }
+```
+
+**Entidades e relacionamentos**
+
+- **`teams`** — um time. `name` é único sem diferenciar maiúsculas (índice único em `lower(name)`); `color_hex` é salvo em maiúsculas.
+- **`tasks`** — uma tarefa. `status` é o enum `task_status` (padrão `pending`); `due_date` é opcional e não tem horário.
+- **`task_teams`** — tabela de junção do relacionamento **N:N**: uma tarefa pertence a **zero ou mais** times, e um time tem zero ou mais tarefas. A chave primária é o par (`task_id`, `team_id`), o que impede vincular o mesmo time duas vezes.
+
+**Regras garantidas pelo banco**
+
+| Situação                     | Comportamento                                                                                       |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| Excluir uma tarefa           | Os vínculos dela em `task_teams` são removidos junto (`ON DELETE CASCADE`)                          |
+| Excluir um time com tarefas  | O banco recusa (`ON DELETE RESTRICT`); a API responde antes com 409 `TEAM_HAS_TASKS`                |
+| Vincular um time inexistente | A chave estrangeira recusa; a API responde antes com 404 `TEAM_NOT_FOUND`                           |
+| Dois times com o mesmo nome  | O índice único recusa, mesmo com duas requisições simultâneas; a API responde 409 `TEAM_NAME_TAKEN` |
+
+**Índices**
+
+| Tabela       | Índice                                 | Para quê                                                          |
+| ------------ | -------------------------------------- | ----------------------------------------------------------------- |
+| `teams`      | único em `lower(name)`                 | Nome único sem diferenciar maiúsculas                             |
+| `tasks`      | `status`, `created_at`, `due_date`     | Filtros (status, prazo vencido) e ordenações mais usadas          |
+| `tasks`      | GIN trigram em `title` e `description` | Busca parcial (`search`)                                          |
+| `task_teams` | chave primária (`task_id`, `team_id`)  | Times de uma tarefa                                               |
+| `task_teams` | `team_id`                              | Tarefas de um time (`teamId`) e checagem antes de excluir um time |
+
+Os ids são UUIDs gerados no domínio (`Team.create`, `Task.create`), não no banco: a entidade já nasce completa e os testes com repositórios InMemory se comportam igual ao Postgres.
+
+### Migrations, seed e reprodutibilidade
+
+- **Schema como código:** as tabelas ficam em `apps/bff/src/infra/database/drizzle/schema.ts`.
+- **Migrations versionadas:** `pnpm db:generate` compara o schema com o histórico e gera um arquivo SQL em `apps/bff/drizzle/` (ex.: `0001_enable_pg_trgm.sql`), que vai para o repositório e pode ser revisado. `pnpm db:migrate` aplica só as que ainda não rodaram (o Drizzle registra as aplicadas no próprio banco). Em produção, a versão compilada `db:migrate:prod` roda antes de subir a nova versão.
+- **Seed determinístico:** `pnpm db:seed` apaga tudo (`TRUNCATE`) e recria sempre os mesmos 6 times e 30 tarefas. Os prazos e as datas de criação são **relativos a hoje**, então sempre há tarefas atrasadas, que vencem em breve e sem prazo, em qualquer dia em que o seed rodar. Em `NODE_ENV=production`, o seed só roda com `ALLOW_SEED=true`.
+
+O mesmo ambiente em qualquer máquina:
+
+| O que              | Como fica fixo                                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Banco              | Docker Compose com `postgres:18-alpine`; banco de dev num volume e banco de teste em memória (`tmpfs`)     |
+| Estrutura do banco | Migrations versionadas; os testes de integração aplicam todas antes de rodar (`test/integration-setup.ts`) |
+| Configuração       | `apps/bff/.env.example` já aponta para o Compose; as variáveis são validadas com Zod ao iniciar            |
+| Dependências       | `pnpm-lock.yaml` e `packageManager: pnpm@12.23.0` no `package.json`                                        |
+| Node               | Node 26 (o mesmo do `Dockerfile` do bff)                                                                   |
+| Dados              | Seed determinístico, com datas relativas a hoje                                                            |
+
+---
+
+## 3. Como rodar o projeto
 
 **Pré-requisitos:** Node 26+, pnpm 12 (`npm install -g pnpm@12.23.0`), Docker (apenas para o Postgres) e, para o app, um emulador Android/iOS ou o Expo Go no celular.
 
-### API
+### Backend (API)
 
 ```bash
 pnpm install                                  # dependências de todo o monorepo (e build dos contracts)
@@ -82,7 +271,7 @@ Pronto:
 
 Para parar o banco: `pnpm db:down` (os dados de dev ficam no volume `postgres-data`).
 
-### App
+### Frontend (app)
 
 Com a API rodando:
 
@@ -99,9 +288,7 @@ O app descobre o endereço da API sozinho em desenvolvimento: usa o IP da máqui
 | Simulador iOS / Expo Web    | `http://localhost:3333`                                        |
 | Celular físico (mesma rede) | `http://<IP da máquina>:3333`, ex.: `http://192.168.0.10:3333` |
 
----
-
-## Scripts
+### Scripts
 
 Na raiz do repositório:
 
@@ -127,14 +314,9 @@ Na raiz do repositório:
 Só no bff (`pnpm --filter bff <script>`): `test:watch`, `test:coverage` (unitários + integração, precisa do banco de teste), `start`, `db:migrate:prod` e `db:seed:prod` (versões compiladas, para o container).
 Só no mobile (`pnpm --filter mobile <script>`): `test:watch`, `test:coverage`, `expo:doctor`.
 
----
+### Variáveis de ambiente
 
-## Variáveis de ambiente
-
-### BFF
-
-Validadas com Zod na inicialização (`apps/bff/src/main/env.schema.ts`): valor inválido encerra o processo com a lista de erros.
-Localmente ficam em `apps/bff/.env`; em homologação, a plataforma injeta.
+**BFF** — validadas com Zod na inicialização (`apps/bff/src/main/env.schema.ts`): valor inválido encerra o processo com a lista de erros. Localmente ficam em `apps/bff/.env`; em homologação, a plataforma injeta.
 
 | Variável                           | Padrão             | Descrição                                                                                          |
 | ---------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------- |
@@ -149,15 +331,15 @@ Localmente ficam em `apps/bff/.env`; em homologação, a plataforma injeta.
 | `DOCS_ENABLED`                     | `true`             | Swagger em `/api/docs`                                                                             |
 | `ALLOW_SEED`                       | `false`            | Libera o seed quando `NODE_ENV=production`                                                         |
 
-### Mobile
+**Mobile**
 
-| Variável              | Padrão                                            | Descrição                                        |
-| --------------------- | ------------------------------------------------- | ------------------------------------------------ |
-| `EXPO_PUBLIC_API_URL` | IP do Metro em desenvolvimento; senão `localhost` | Endereço do BFF (ver [App](#app) para cada caso) |
+| Variável              | Padrão                                            | Descrição                                                            |
+| --------------------- | ------------------------------------------------- | -------------------------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL` | IP do Metro em desenvolvimento; senão `localhost` | Endereço do BFF (ver [Frontend (app)](#frontend-app) para cada caso) |
 
 ---
 
-## API
+## 4. API e exemplos de requisições
 
 Base: `http://localhost:3333/api`. Documentação interativa em **`/api/docs`**.
 
@@ -225,7 +407,7 @@ Textos têm espaços das pontas removidos; texto vazio vira `null`. Os limites v
 // Listagem
 { "data": [ ... ], "meta": { "total": 30, "limit": 20, "offset": 0 } }
 
-// Tarefa (times embutidos, para os nomes coloridos)
+// Tarefa (times embutidos, para os nomes e selos coloridos)
 {
   "id": "…", "title": "Setup CI", "description": null, "status": "pending",
   "dueDate": "2026-12-31",
@@ -250,11 +432,9 @@ Textos têm espaços das pontas removidos; texto vazio vira `null`. Os limites v
 
 Toda resposta traz o cabeçalho **`x-request-id`**, o mesmo registrado no log: basta informá-lo para localizar a requisição.
 
----
+### Exemplos de requisições
 
-## Exemplos de requests
-
-Todas as chamadas estão prontas em [`apps/bff/requests.http`](apps/bff/requests.http) (VS Code com a extensão **REST Client** ou HTTP Client do JetBrains), encadeando os ids criados. Com `curl`:
+Todas as chamadas estão prontas em [`apps/bff/requests.http`](apps/bff/requests.http) (VS Code com a extensão **REST Client** ou HTTP Client do JetBrains), encadeando os ids criados. O Swagger em `/api/docs/json` pode ser importado no Postman ou no Insomnia. Com `curl`:
 
 ```bash
 API=http://localhost:3333/api
@@ -295,121 +475,48 @@ curl -s -X POST $API/tasks -H 'content-type: application/json' -d '{"title":"ab"
 
 ---
 
-## Testes e qualidade
+## 5. O que faria diferente em produção
 
-```bash
-pnpm check             # lint + typecheck + unitários de tudo (o mesmo do pre-push)
-pnpm test              # só os unitários: contracts, bff e mobile
-pnpm db:up             # o banco de teste (:5433) roda em memória (tmpfs)
-pnpm test:integration  # repositórios Drizzle e API ponta a ponta no Postgres
-pnpm test:coverage     # relatório de cobertura (mobile e unitários do bff)
-```
+O projeto já tem uma base pensada para produção: logs JSON com `x-request-id`, variáveis validadas ao iniciar, health checks (`/health`, `/health/ready`), encerramento gracioso, CORS configurável, imagem Docker sem root e Swagger desligável. O que eu acrescentaria:
 
-- **BFF, unitários** (Vitest): domínio, use cases, schemas e rotas (`app.inject`), sem banco, com os repositórios InMemory.
-- **BFF, integração** (`*.int.spec.ts`): aplicam as migrations no banco de teste e limpam as tabelas a cada teste. Os mesmos cenários de listagem e de resumo rodam nos dois repositórios, garantindo que InMemory e Postgres se comportam igual.
-- **Mobile** (Jest + jest-expo + React Native Testing Library): API (fetch mockado), hooks de tela, componentes, telas inteiras com o hook real e a navegação com as rotas reais do Expo Router (`renderRouter`).
-- **Cobertura** (relatório, sem mínimo obrigatório): mobile ~99% das linhas; bff ~97% somando unitários e integração.
-- **Hooks do Lefthook:** no pre-commit, Biome nos arquivos do commit e typecheck; no pre-push, `pnpm check`.
+**Segurança**
 
----
+- **Autenticação e autorização:** hoje a API é aberta. Em produção, login (OAuth/OIDC ou JWT de curta duração com refresh) e permissão por time (quem pode ver e editar as tarefas de cada time).
+- **Limite de requisições** (`@fastify/rate-limit`) por IP e por usuário, e **cabeçalhos de segurança** (`@fastify/helmet`).
+- **CORS restrito** às origens do app web, HTTPS obrigatório e segredos (`DATABASE_URL`) num cofre (Secrets Manager, Vault), nunca em arquivo.
+- **Usuário do banco com privilégios mínimos** para a API e outro só para migrations.
 
-## Arquitetura
+**Logs e observabilidade**
 
-```
-apps/
-├── bff/          API Fastify (camadas abaixo)
-└── mobile/       App Expo
-packages/
-└── contracts/    Schemas Zod, tipos e limites compartilhados (compilado em dist/; refeito no postinstall)
-```
+- Enviar os logs JSON (que já existem) para um serviço central (Datadog, Grafana Loki, CloudWatch), com retenção e alertas.
+- **Tracing distribuído** com OpenTelemetry (o `x-request-id` vira o elo entre app, API e banco) e **métricas** (latência por rota, taxa de erro, conexões do pool).
+- **Sentry** no app e na API para erros com stack trace e contexto.
 
-### BFF
+**Cache**
 
-```
-apps/bff/src
-├── domain/          Entidades (Team, Task) e contratos dos repositórios — sem dependências externas
-├── application/     Use cases (regras: nome único, times existentes, bloqueio de exclusão, resumo) e erros
-├── infra/
-│   ├── database/    Repositórios Drizzle (Postgres) e InMemory (testes), migrations, seed
-│   └── http/        Rotas Fastify, schemas Zod, presenters, envelopes, tratamento de erros, Swagger
-├── main/            Composition root (container), env, logger, CORS, graceful shutdown
-├── app.ts           Monta o Fastify (usado pelo servidor e pelos testes)
-└── server.ts        Entrada: conecta o banco, injeta os repositórios Drizzle e sobe o servidor
-```
+- **ETag/`Cache-Control`** nas listagens, para o app revalidar sem baixar tudo de novo.
+- **Cache curto do resumo** (alguns segundos, em memória ou Redis), invalidado nas escritas, se a Home virar um gargalo.
 
-- **Dependências apontam para dentro:** `infra` → `application` → `domain`. Os use cases só conhecem as interfaces dos repositórios.
-- **Injeção de dependência manual:** `main/container.ts` é o único lugar que conhece as implementações. Os testes passam repositórios InMemory; o servidor, os Drizzle.
-- **Zod em todas as bordas:** variáveis de ambiente, entrada HTTP (body, query, params) e saída (as respostas são validadas contra o schema, que também gera o Swagger). Os schemas de body e de resumo vêm de `packages/contracts`.
+**Escalabilidade**
 
-### Mobile
+- A API não guarda estado em memória, então **escala horizontalmente** atrás de um load balancer.
+- **PgBouncer** (pool de conexões) para muitas instâncias não esgotarem o Postgres, e **réplica de leitura** para as listagens se a carga crescer.
+- **Paginação por cursor** em vez de `offset` em listas grandes (o `offset` fica mais lento quanto mais fundo se pagina), e `count` total aproximado ou opcional.
+- Revisar índices com `EXPLAIN ANALYZE` sobre dados reais (ex.: índice composto `status + due_date` para as atrasadas).
 
-```
-apps/mobile/src
-├── app/             Rotas do Expo Router (finas: só repassam parâmetros para a tela da feature)
-├── features/
-│   ├── home/        Resumo e atalhos
-│   ├── tasks/       Lista, filtros, StatusButton, visualizar, formulário
-│   └── teams/       Lista, formulário, seletor de cor
-│       └── <feature>/  api/ · hooks/ · components/ · screens/ · schemas/ · query-keys.ts · index.ts
-├── shared/          api (http client, erros, query client), ui, theme, lib, hooks, config
-└── test-utils/      Fixtures, fetch falso e wrapper com os provedores
-```
+**Entrega e operação**
 
-- **Telas só com layout:** as regras de cada tela ficam num hook `use<Tela>Screen` (dados, estado e ações); a tela só desenha. Isso deixa os hooks testáveis sem UI e as telas testáveis com o hook mockado.
-- **Fronteiras checadas pelo Biome:** outra feature só é importada pelo `index.ts` dela, e `shared/` não importa features nem rotas. Dependências entre features: `home → tasks → teams`.
-- **Dados com TanStack Query:** chaves por feature, com raízes em `shared/api/query-roots.ts`, para uma feature invalidar o cache de outra sem importá-la (salvar um time invalida tarefas e o resumo). Se uma atualização falha, a tela mantém os dados em cache e mostra um aviso com "Tentar novamente".
-- **Formulários:** React Hook Form com os limites dos contracts; erros 400 do servidor voltam para o campo certo pelo `details[].path`.
-- **Tema:** tokens de cor no `global.css` (Uniwind/Tailwind 4) com variantes claro e escuro; a escolha fica salva no aparelho e é lida antes do primeiro render (a splash segura até lá).
+- **CI** rodando `pnpm check` e os testes de integração (Postgres como serviço) em todo pull request.
+- **Deploy do backend** (não feito neste projeto) com migrations aplicadas no pipeline antes de trocar a versão, e rollback.
+- **Backups** automáticos do Postgres com teste de restauração.
 
----
+**App**
 
-## Decisões técnicas
+- **Offline-first:** persistir o cache do React Query no aparelho (MMKV) para abrir com os últimos dados sem rede, e uma fila de escritas para sincronizar depois.
+- **Testes E2E** (Maestro) dos fluxos principais num build de desenvolvimento.
+- **Builds e atualizações com EAS** (`eas build`, `eas update`), com variáveis por ambiente.
 
-### API
-
-- **Nome de time único** sem diferenciar maiúsculas: checado no use case e garantido por índice único `lower(name)` no banco (sem condição de corrida).
-- **Excluir time com tarefas é bloqueado** (409 `TEAM_HAS_TASKS`), em vez de desvincular silenciosamente.
-- **`PATCH /tasks/:id/status`** além do PUT: o botão de status do app envia só `{ status }`.
-- **`GET /:id`** para times e tarefas (não estava na especificação; usado nas telas de edição).
-- **Status `cancelled`** além de `pending`, `in-progress` e `completed`.
-- **Ordem alfabética em pt-BR** (acentos e maiúsculas não separam: "agenda", "Ágil", "Beta"), via collation ICU no Postgres.
-- **Busca com índices trigram** (`pg_trgm`) em `title` e `description`.
-- **`dueDate` sem horário** (`date` no Postgres), evitando problemas de fuso.
-- **Resumo numa consulta só** (`count(...)` com `case when` por número), em vez de uma listagem por contagem.
-- **`today` vem do app** no resumo e no filtro de atrasadas: o servidor roda em UTC e, à noite no Brasil, já estaria no dia seguinte.
-
-### App
-
-- **Filtros na URL** (`/tasks?status=…&teamId=…&dueBefore=…`): os números da Home são links para a lista já filtrada, e deep links funcionam. O modal de filtros guarda um rascunho e só aplica em "Aplicar filtros".
-- **Troca de status otimista:** o selo muda na hora em todas as listas em cache; se a API recusar, volta ao anterior e mostra o erro. Depois sempre revalida, porque o status pode tirar a tarefa de um filtro e muda os números da Home.
-- **Toast próprio** (sem biblioteca): um provider na raiz, em volta da navegação, para o aviso de "salvo" continuar visível depois de voltar à lista.
-- **Erros de validação no campo, erros gerais em toast:** o que a pessoa pode corrigir fica junto do campo; sem conexão, servidor fora etc. aparecem como aviso.
-- **Cores com contraste verificado:** o verde primário e as cores de status foram escolhidos para texto branco legível nos dois temas; o primário nunca é usado como cor de texto. Texto sobre a cor de um time é preto ou branco, o que tiver mais contraste.
-- **Tema escuro como padrão**, com claro e "sistema"; a escolha persiste no aparelho.
-- **Acessibilidade:** rótulos e estados (selecionado, expandido, marcado) em todos os controles, alvos de toque de ~44px e avisos anunciados ao leitor de tela.
-- **Sem testes E2E por enquanto:** exigiriam um build de desenvolvimento (Maestro/Detox). Os fluxos são cobertos com o hook real, a API mockada e as rotas reais do Expo Router.
-
----
-
-## Roteiro de teste manual
-
-Com `pnpm db:seed` rodado, a API no ar e o app aberto no emulador:
-
-1. **Home:** os números batem com a lista; tocar em "Em andamento", "Canceladas" e "Atrasadas" abre a lista já filtrada.
-2. **Tema:** o botão do header alterna escuro → claro → sistema; a escolha continua depois de fechar e abrir o app.
-3. **Lista de tarefas:** buscar, abrir "Filtros", combinar status, prazo vencido e time, aplicar; "Limpar filtros" na lista vazia; rolar até carregar mais; puxar para atualizar.
-4. **StatusButton:** no card e na tela da tarefa, as opções abrem logo abaixo do selo (também num card perto do fim da tela); escolher outra mostra o toast "Status alterado para …"; tocar fora fecha.
-5. **Visualizar tarefa:** tocar num card abre a tarefa com times em selos coloridos, prazo e descrição; "Editar" abre o formulário, e salvar volta para a tarefa já atualizada; "Excluir" pede confirmação e volta para a lista.
-6. **Nova tarefa:** salvar vazio mostra os erros nos campos; escolher prazo no calendário (Android: diálogo; cancelar não muda nada); marcar vários times; salvar mostra o toast já na lista.
-7. **Times:** tocar num time abre a lista de tarefas filtrada por ele, e "Nova tarefa" a partir dela já vem com o time marcado; o lápis abre a edição; criar com cor da paleta e com hexadecimal; nome repetido mostra o erro no campo.
-8. **Excluir:** pede confirmação; excluir um time com tarefas mostra o toast explicando o motivo.
-9. **Ir para o início:** a casa no header (fora da Home) volta direto para a Home, inclusive de telas fundas como a edição de uma tarefa.
-10. **Sem conexão:** com a API parada, puxar para atualizar mantém os dados e mostra o aviso; salvar mostra o toast de erro e o formulário continua aberto; trocar status volta ao anterior.
-11. **Rodapés fixos:** nos formulários, os botões ficam visíveis com o teclado aberto e respeitam a área inferior da tela.
-
----
-
-## Docker e homologação
+### Docker e homologação
 
 O Docker Compose sobe **apenas o banco**. A imagem do bff é independente:
 
@@ -428,3 +535,40 @@ Checklist para homologação:
    `select collname from pg_collation where collname = 'pt-BR-x-icu';`
 
 O servidor encerra de forma graciosa em `SIGTERM` (termina as requisições em andamento e fecha o pool do banco).
+
+---
+
+## Testes e qualidade
+
+```bash
+pnpm check             # lint + typecheck + unitários de tudo (o mesmo do pre-push)
+pnpm test              # só os unitários: contracts, bff e mobile
+pnpm db:up             # o banco de teste (:5433) roda em memória (tmpfs)
+pnpm test:integration  # repositórios Drizzle e API ponta a ponta no Postgres
+pnpm test:coverage     # relatório de cobertura (mobile e unitários do bff)
+```
+
+- **BFF, unitários** (Vitest): domínio, use cases, schemas e rotas (`app.inject`), sem banco, com os repositórios InMemory.
+- **BFF, integração** (`*.int.spec.ts`): aplicam as migrations no banco de teste e limpam as tabelas a cada teste. Os mesmos cenários de listagem e de resumo rodam nos dois repositórios, garantindo que InMemory e Postgres se comportam igual.
+- **Mobile** (Jest + jest-expo + React Native Testing Library): API (fetch mockado), hooks de tela, componentes, telas inteiras com o hook real e a navegação com as rotas reais do Expo Router (`renderRouter`).
+- **Cobertura** (relatório, sem mínimo obrigatório): mobile ~99% das linhas; bff ~97% somando unitários e integração.
+- **Hooks do Lefthook:** no pre-commit, Biome nos arquivos do commit (código e Markdown) e typecheck; no pre-push, `pnpm check`.
+- **Sem testes E2E por enquanto:** exigiriam um build de desenvolvimento (Maestro/Detox). Os fluxos são cobertos com o hook real, a API mockada e as rotas reais do Expo Router.
+
+---
+
+## Roteiro de teste manual
+
+Com `pnpm db:seed` rodado, a API no ar e o app aberto no emulador:
+
+1. **Home:** os números batem com a lista; tocar em "Em andamento", "Canceladas" e "Atrasadas" abre a lista já filtrada.
+2. **Tema:** o botão do header alterna escuro → claro → sistema; a escolha continua depois de fechar e abrir o app.
+3. **Lista de tarefas:** buscar, abrir "Filtros", combinar status, prazo vencido e time, aplicar; "Limpar filtros" na lista vazia; rolar até carregar mais; puxar para atualizar.
+4. **StatusButton:** no card e na tela da tarefa, as opções abrem junto ao selo e sempre inteiras na tela (abaixo, ou acima num card perto do fim da tela); escolher outra mostra o toast "Status alterado para …"; tocar fora fecha.
+5. **Visualizar tarefa:** tocar num card abre a tarefa com times em selos coloridos, prazo e descrição; "Editar" abre o formulário, e salvar volta para a tarefa já atualizada; "Excluir" pede confirmação e volta para a lista.
+6. **Nova tarefa:** salvar vazio mostra os erros nos campos; escolher prazo no calendário (Android: diálogo; cancelar não muda nada); marcar vários times; salvar mostra o toast já na lista.
+7. **Times:** tocar num time abre a lista de tarefas filtrada por ele, e "Nova tarefa" a partir dela já vem com o time marcado; o lápis abre a edição; criar com cor da paleta e com hexadecimal; nome repetido mostra o erro no campo.
+8. **Excluir:** pede confirmação; excluir um time com tarefas mostra o toast explicando o motivo.
+9. **Ir para o início:** a casa no header (fora da Home) volta direto para a Home, inclusive de telas fundas como a edição de uma tarefa.
+10. **Sem conexão:** com a API parada, puxar para atualizar mantém os dados e mostra o aviso; salvar mostra o toast de erro e o formulário continua aberto; trocar status volta ao anterior.
+11. **Rodapés fixos:** nos formulários, os botões ficam visíveis com o teclado aberto e respeitam a área inferior da tela.
