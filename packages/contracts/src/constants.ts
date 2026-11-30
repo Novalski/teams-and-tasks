@@ -10,7 +10,7 @@ export const MAX_LIMIT = 100;
 export const SEARCH_MAX = 100;
 
 /** Limites alinhados às colunas do banco. */
-export const TEAM_LIMITS = { NAME_MAX: 80, DESCRIPTION_MAX: 500 } as const;
+export const TEAM_LIMITS = { NAME_MIN: 3, NAME_MAX: 80, DESCRIPTION_MAX: 500 } as const;
 export const TASK_LIMITS = {
   TITLE_MIN: 3,
   TITLE_MAX: 120,

@@ -1,59 +1,109 @@
-import { useQuery } from "@tanstack/react-query";
-import { MAX_LIMIT, type PageEnvelope, type TeamDto } from "@teams-and-tasks/contracts";
-import { RefreshControl, ScrollView, Text, View } from "react-native";
-import { http } from "@/shared/api/http-client";
-import { env } from "@/shared/config/env";
-import { Chip, EmptyState, ErrorState, Loading } from "@/shared/ui";
+import { ActivityIndicator, FlatList, RefreshControl, Text, View } from "react-native";
+import { pluralize } from "@/shared/lib/plural";
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  Loading,
+  RefreshErrorBanner,
+  TextField,
+} from "@/shared/ui";
+import { TeamListItem } from "../components/team-list-item";
+import { type TeamsListScreenState, useTeamsListScreen } from "../hooks/use-teams-list-screen";
 
-// Esqueleto (passo 5): mantém a lista provisória de chips para conferir a API.
-// A lista real (com busca, cores, editar e excluir) chega no passo 6.
-export function TeamsListScreen() {
-  const teams = useQuery({
-    queryKey: ["provisional", "teams"],
-    queryFn: ({ signal }) =>
-      http.get<PageEnvelope<TeamDto>>("/teams", { query: { limit: MAX_LIMIT }, signal }),
-  });
-
-  if (teams.isPending) return <Loading />;
-
-  const refresh = (
-    <RefreshControl refreshing={teams.isRefetching} onRefresh={() => void teams.refetch()} />
-  );
-
-  if (teams.isError) {
+function renderFooter({
+  loadMoreFailed,
+  loadingMore,
+  loadMore,
+}: Pick<TeamsListScreenState, "loadMoreFailed" | "loadingMore" | "loadMore">) {
+  if (loadMoreFailed) {
     return (
-      <ScrollView
-        className="bg-background"
-        contentContainerClassName="flex-1"
-        refreshControl={refresh}
-      >
-        <ErrorState
-          error={teams.error}
-          onRetry={() => teams.refetch()}
-          retrying={teams.isRefetching}
-        />
-      </ScrollView>
+      <View className="items-center gap-2 py-4" accessibilityRole="alert">
+        <Text className="text-sm text-muted">Não foi possível carregar mais times.</Text>
+        <Button label="Tentar novamente" variant="secondary" onPress={loadMore} />
+      </View>
+    );
+  }
+  if (loadingMore) {
+    return (
+      <View className="py-4" accessibilityLabel="Carregando mais times">
+        <ActivityIndicator colorClassName="accent-primary" />
+      </View>
+    );
+  }
+  return null;
+}
+
+/** Só layout: estado e ações vêm do useTeamsListScreen. */
+export function TeamsListScreen() {
+  const state = useTeamsListScreen();
+  const { view, teams, total, error, appliedSearch, refreshing, refresh } = state;
+
+  if (view === "loading") return <Loading />;
+
+  if (view === "error") {
+    return (
+      <View className="flex-1 bg-background">
+        <ErrorState error={error} onRetry={refresh} retrying={refreshing} />
+      </View>
     );
   }
 
+  // Elemento (não componente): o campo de busca não é recriado a cada tecla.
+  const header = (
+    <View className="gap-3 pb-1">
+      {state.refreshFailed ? (
+        <RefreshErrorBanner error={error} onRetry={refresh} retrying={refreshing} />
+      ) : null}
+      <TextField
+        label="Buscar times"
+        placeholder="Nome ou descrição"
+        value={state.search}
+        onChangeText={state.setSearch}
+        autoCorrect={false}
+        returnKeyType="search"
+        clearButtonMode="while-editing"
+      />
+      <Button label="+ Novo time" onPress={state.newTeam} />
+      <View className="flex-row items-center gap-2">
+        <Text className="text-sm text-muted">{pluralize(total, "time", "times")}</Text>
+        {state.searching ? <ActivityIndicator size="small" colorClassName="accent-muted" /> : null}
+      </View>
+    </View>
+  );
+
+  const footer = renderFooter(state);
+
+  const empty = appliedSearch ? (
+    <EmptyState
+      title="Nenhum time encontrado"
+      description={`Nada corresponde a “${appliedSearch}”.`}
+    />
+  ) : (
+    <EmptyState
+      title="Nenhum time"
+      description="Crie o primeiro time para organizar as tarefas."
+      actionLabel="Criar time"
+      onAction={state.newTeam}
+    />
+  );
+
   return (
-    <ScrollView
+    <FlatList
       className="flex-1 bg-background"
-      contentContainerClassName="gap-4 p-4"
-      refreshControl={refresh}
-    >
-      <Text className="text-muted">
-        API: {env.apiUrl} · {teams.data.meta.total} times
-      </Text>
-      {teams.data.data.length === 0 ? (
-        <EmptyState title="Nenhum time" description="Rode pnpm db:seed para criar dados." />
-      ) : (
-        <View className="flex-row flex-wrap gap-2">
-          {teams.data.data.map((team) => (
-            <Chip key={team.id} label={team.name} colorHex={team.colorHex} />
-          ))}
-        </View>
+      contentContainerClassName="grow gap-3 p-4"
+      data={teams}
+      keyExtractor={(team) => team.id}
+      renderItem={({ item }) => (
+        <TeamListItem team={item} onPress={() => state.openTeam(item.id)} />
       )}
-    </ScrollView>
+      ListHeaderComponent={header}
+      ListFooterComponent={footer ?? undefined}
+      ListEmptyComponent={empty}
+      onEndReached={state.loadMore}
+      onEndReachedThreshold={0.5}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+    />
   );
 }

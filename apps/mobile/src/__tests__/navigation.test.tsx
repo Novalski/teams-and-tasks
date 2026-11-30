@@ -1,4 +1,6 @@
 import { renderRouter, screen } from "expo-router/testing-library";
+import { fakeResponse, mockFetch } from "@/test-utils/fetch";
+import { pageOf, teamFixture } from "@/test-utils/fixtures";
 
 // Usa a pasta de rotas real (com o _layout de verdade) para conferir que cada URL
 // chega na tela certa com os parâmetros certos.
@@ -38,15 +40,38 @@ describe("rotas do app", () => {
     expect(await screen.findByText(/Tarefa 42/)).toBeOnTheScreen();
   });
 
-  it("/teams/new abre o formulário de criação de time", async () => {
-    await open("/teams/new");
-    expect(await screen.findByText("Novo time", { exact: true })).toBeOnTheScreen();
+  it("/teams abre a lista de times da API", async () => {
+    const { fetchMock, restore } = mockFetch();
+    fetchMock.mockResolvedValue(fakeResponse(200, pageOf([teamFixture({ name: "Backend" })])));
+    try {
+      await open("/teams");
+
+      expect(await screen.findByText("Backend")).toBeOnTheScreen();
+      expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(/\/api\/teams\?/);
+    } finally {
+      restore();
+    }
   });
 
-  it("/teams/[id] repassa o id", async () => {
-    await open("/teams/abc");
+  it("/teams/new abre o formulário de criação de time", async () => {
+    await open("/teams/new");
 
-    expect(await screen.findByText(/Time abc/)).toBeOnTheScreen();
+    expect(await screen.findByRole("button", { name: "Criar time" })).toBeOnTheScreen();
+  });
+
+  it("/teams/[id] busca o time pelo id e abre a edição", async () => {
+    const team = teamFixture({ name: "QA" });
+    const { fetchMock, restore } = mockFetch();
+    fetchMock.mockResolvedValue(fakeResponse(200, { data: team }));
+    try {
+      await open(`/teams/${team.id}`);
+
+      expect(await screen.findByDisplayValue("QA")).toBeOnTheScreen();
+      expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(new RegExp(`/api/teams/${team.id}$`));
+      expect(screen.getByRole("button", { name: "Salvar alterações" })).toBeOnTheScreen();
+    } finally {
+      restore();
+    }
   });
 
   it("rota desconhecida mostra a tela de não encontrada", async () => {
