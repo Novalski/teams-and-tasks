@@ -36,6 +36,7 @@ Uma tarefa pode pertencer a vários times, e os nomes dos times aparecem na cor 
   - [Variáveis de ambiente](#variáveis-de-ambiente)
 - [4. API e exemplos de requisições](#4-api-e-exemplos-de-requisições)
 - [5. O que faria diferente em produção](#5-o-que-faria-diferente-em-produção)
+- [Homologação](#homologação)
 - [Testes e qualidade](#testes-e-qualidade)
 - [Roteiro de teste manual](#roteiro-de-teste-manual)
 
@@ -317,25 +318,26 @@ Na web (`w` no Metro), use o DevTools do próprio navegador. Só uma janela de D
 
 Na raiz do repositório:
 
-| Script                                          | O que faz                                                                 |
-| ----------------------------------------------- | ------------------------------------------------------------------------- |
-| `pnpm dev:bff`                                  | API em modo watch (recarrega ao salvar)                                   |
-| `pnpm dev:mobile` / `pnpm dev:mobile:android`   | Inicia o app Expo / abre no emulador Android                              |
-| `pnpm check`                                    | Lint, typecheck e testes unitários de todos os pacotes (roda no pre-push) |
-| `pnpm test`                                     | Testes unitários (contracts, bff e mobile)                                |
-| `pnpm test:bff` / `pnpm test:mobile`            | Testes unitários de um pacote                                             |
-| `pnpm test:integration`                         | Testes de integração do bff (precisa do `pnpm db:up`)                     |
-| `pnpm test:coverage`                            | Relatório de cobertura do mobile e dos unitários do bff                   |
-| `pnpm lint` / `pnpm lint:fix`                   | Biome (lint + formatação)                                                 |
-| `pnpm typecheck`                                | TypeScript em todos os pacotes                                            |
-| `pnpm build`                                    | Compila contracts e bff                                                   |
-| `pnpm db:setup`                                 | `db:up` + `db:migrate` + `db:seed` (**apaga** os dados)                   |
-| `pnpm db:up` / `pnpm db:down`                   | Sobe / derruba os Postgres do Docker Compose                              |
-| `pnpm db:generate`                              | Gera migration a partir do schema Drizzle                                 |
-| `pnpm db:migrate`                               | Aplica as migrations pendentes                                            |
-| `pnpm db:seed`                                  | **Apaga** os dados e recria o conjunto de avaliação                       |
-| `pnpm db:studio`                                | Drizzle Studio (navegador de dados)                                       |
-| `pnpm docker:bff:build` / `pnpm docker:bff:run` | Imagem Docker do bff                                                      |
+| Script                                          | O que faz                                                                         |
+| ----------------------------------------------- | --------------------------------------------------------------------------------- |
+| `pnpm dev:bff`                                  | API em modo watch (recarrega ao salvar)                                           |
+| `pnpm dev:mobile` / `pnpm dev:mobile:android`   | Inicia o app Expo / abre no emulador Android                                      |
+| `pnpm build:android:apk`                        | APK Android apontando para a API de homologação (ver [Homologação](#homologação)) |
+| `pnpm check`                                    | Lint, typecheck e testes unitários de todos os pacotes (roda no pre-push)         |
+| `pnpm test`                                     | Testes unitários (contracts, bff e mobile)                                        |
+| `pnpm test:bff` / `pnpm test:mobile`            | Testes unitários de um pacote                                                     |
+| `pnpm test:integration`                         | Testes de integração do bff (precisa do `pnpm db:up`)                             |
+| `pnpm test:coverage`                            | Relatório de cobertura do mobile e dos unitários do bff                           |
+| `pnpm lint` / `pnpm lint:fix`                   | Biome (lint + formatação)                                                         |
+| `pnpm typecheck`                                | TypeScript em todos os pacotes                                                    |
+| `pnpm build`                                    | Compila contracts e bff                                                           |
+| `pnpm db:setup`                                 | `db:up` + `db:migrate` + `db:seed` (**apaga** os dados)                           |
+| `pnpm db:up` / `pnpm db:down`                   | Sobe / derruba os Postgres do Docker Compose                                      |
+| `pnpm db:generate`                              | Gera migration a partir do schema Drizzle                                         |
+| `pnpm db:migrate`                               | Aplica as migrations pendentes                                                    |
+| `pnpm db:seed`                                  | **Apaga** os dados e recria o conjunto de avaliação                               |
+| `pnpm db:studio`                                | Drizzle Studio (navegador de dados)                                               |
+| `pnpm docker:bff:build` / `pnpm docker:bff:run` | Imagem Docker do bff                                                              |
 
 Só no bff (`pnpm --filter bff <script>`): `test:watch`, `test:coverage` (unitários + integração, precisa do banco de teste), `start`, `db:migrate:prod` e `db:seed:prod` (versões compiladas, para o container).
 Só no mobile (`pnpm --filter mobile <script>`): `test:watch`, `test:coverage`, `expo:doctor`.
@@ -553,7 +555,7 @@ pnpm db:up && pnpm docker:bff:run     # usa a rede do Compose para alcançar o P
 
 Checklist para homologação:
 
-1. Configurar as variáveis (`DATABASE_URL` com `?sslmode=require`, `NODE_ENV=production`, `TRUST_PROXY=true`, `CORS_ORIGINS` se houver Expo Web).
+1. Configurar as variáveis (`DATABASE_URL` com `?sslmode=verify-full`, `NODE_ENV=production`, `TRUST_PROXY=true`, `CORS_ORIGINS` se houver Expo Web). O ambiente de testes atual está descrito em [Homologação](#homologação).
 2. Aplicar migrations antes de subir a nova versão: `pnpm --filter bff db:migrate:prod` (ou `node dist/infra/database/drizzle/migrate.js` no container).
 3. Dados de avaliação (opcional, **apaga tudo**): `ALLOW_SEED=true node dist/infra/database/drizzle/seed.js`.
 4. Health checks da plataforma: liveness `/health`, readiness `/health/ready`.
@@ -561,6 +563,45 @@ Checklist para homologação:
    `select collname from pg_collation where collname = 'pt-BR-x-icu';`
 
 O servidor encerra de forma graciosa em `SIGTERM` (termina as requisições em andamento e fecha o pool do banco).
+
+---
+
+## Homologação
+
+Ambiente público para testar a API e o app fora da máquina local, nos planos gratuitos do Render e do Neon.
+
+- **API:** https://teams-and-tasks-bff.onrender.com
+- **Swagger:** https://teams-and-tasks-bff.onrender.com/api/docs
+
+| Peça  | Onde                                                     | Configuração                                                              |
+| ----- | -------------------------------------------------------- | ------------------------------------------------------------------------- |
+| BFF   | Render, web service Docker (`apps/bff/Dockerfile`), Ohio | [`render.yaml`](render.yaml); health check em `/health/ready`             |
+| Banco | Neon (Postgres 18), AWS us-east-2                        | `DATABASE_URL` preenchida no painel do Render, com `?sslmode=verify-full` |
+
+**Deploy:** automático a cada push na `main` que altere `apps/bff`, `packages/contracts` ou os arquivos do workspace. Mudanças só no app ou no README não geram deploy.
+
+**Migrations e seed:** rodam da máquina local, apontando para o Neon. Crie `apps/bff/.env.homolog` (ignorado pelo git) com a `DATABASE_URL` de conexão direta do Neon e rode:
+
+```bash
+cd apps/bff
+pnpm exec tsx --env-file=.env.homolog src/infra/database/drizzle/migrate.ts
+pnpm exec tsx --env-file=.env.homolog src/infra/database/drizzle/seed.ts   # APAGA os dados
+```
+
+**Limites do plano gratuito:** o Render desliga o serviço após cerca de 15 min sem uso, e a primeira requisição depois disso leva perto de 1 min. O Neon suspende o banco e acorda sozinho na próxima conexão.
+
+### APK Android
+
+Pré-requisitos: Android SDK e o JDK que vem com o Android Studio.
+
+```bash
+export JAVA_HOME=/snap/android-studio/current/jbr   # ajuste para onde está o seu Android Studio
+pnpm build:android:apk
+```
+
+O APK sai em `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`, com a URL da API de homologação embutida. Para instalar, copie o arquivo para o celular e permita "instalar apps desta fonte".
+
+O APK é assinado com a chave de debug do Expo: serve para testes, não para a Play Store.
 
 ---
 

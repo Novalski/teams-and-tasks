@@ -20,3 +20,5 @@ coverage/
 # Expo (tipos gerados pelo Expo Router)
 expo-env.d.ts
 .env*.local
+
+AGENTS.md
