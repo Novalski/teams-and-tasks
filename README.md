@@ -233,7 +233,7 @@ Os ids são UUIDs gerados no domínio (`Team.create`, `Task.create`), não no ba
 
 - **Schema como código:** as tabelas ficam em `apps/bff/src/infra/database/drizzle/schema.ts`.
 - **Migrations versionadas:** `pnpm db:generate` compara o schema com o histórico e gera um arquivo SQL em `apps/bff/drizzle/` (ex.: `0001_enable_pg_trgm.sql`), que vai para o repositório e pode ser revisado. `pnpm db:migrate` aplica só as que ainda não rodaram (o Drizzle registra as aplicadas no próprio banco). Em produção, a versão compilada `db:migrate:prod` roda antes de subir a nova versão.
-- **Seed determinístico:** `pnpm db:seed` apaga tudo (`TRUNCATE`) e recria sempre os mesmos 6 times e 30 tarefas. Os prazos e as datas de criação são **relativos a hoje**, então sempre há tarefas atrasadas, que vencem em breve e sem prazo, em qualquer dia em que o seed rodar. Em `NODE_ENV=production`, o seed só roda com `ALLOW_SEED=true`.
+- **Seed determinístico:** `pnpm db:seed` apaga tudo (`TRUNCATE`) e recria sempre os mesmos 6 times e 30 tarefas. Os prazos e as datas de criação são **relativos a hoje**, então sempre há uma tarefa atrasada (venceu ontem), tarefas que vencem em breve e tarefas sem prazo, em qualquer dia em que o seed rodar. Em `NODE_ENV=production`, o seed só roda com `ALLOW_SEED=true`.
 
 O mesmo ambiente em qualquer máquina:
 
@@ -252,15 +252,23 @@ O mesmo ambiente em qualquer máquina:
 
 **Pré-requisitos:** Node 26+, pnpm 12 (`npm install -g pnpm@12.23.0`), Docker (apenas para o Postgres) e, para o app, um emulador Android/iOS ou o Expo Go no celular.
 
+**Portas usadas:** 5432 (Postgres de dev), 5433 (Postgres de teste), 3333 (API) e 8081 (Metro). Se alguma já estiver ocupada (por exemplo, por um Postgres local), troque a porta do host em `docker-compose.yml` (`"5432:5432"` → `"5434:5432"`) e, no `apps/bff/.env`, em `DATABASE_URL` ou em `PORT`.
+
 ### Backend (API)
 
 ```bash
 pnpm install                                  # dependências de todo o monorepo (e build dos contracts)
 cp apps/bff/.env.example apps/bff/.env        # configuração local (já aponta para o Docker)
+pnpm db:setup                                 # sobe os Postgres, cria as tabelas e APAGA/recria os dados
+pnpm dev:bff                                  # API em http://localhost:3333
+```
+
+`pnpm db:setup` é o atalho para os três passos, que também podem ser rodados separados:
+
+```bash
 pnpm db:up                                    # Postgres de dev (:5432) e de teste (:5433)
 pnpm db:migrate                               # cria as tabelas
 pnpm db:seed                                  # APAGA os dados e cria 6 times e 30 tarefas
-pnpm dev:bff                                  # API em http://localhost:3333
 ```
 
 Pronto:
@@ -304,6 +312,7 @@ Na raiz do repositório:
 | `pnpm lint` / `pnpm lint:fix`                   | Biome (lint + formatação)                                                 |
 | `pnpm typecheck`                                | TypeScript em todos os pacotes                                            |
 | `pnpm build`                                    | Compila contracts e bff                                                   |
+| `pnpm db:setup`                                 | `db:up` + `db:migrate` + `db:seed` (**apaga** os dados)                   |
 | `pnpm db:up` / `pnpm db:down`                   | Sobe / derruba os Postgres do Docker Compose                              |
 | `pnpm db:generate`                              | Gera migration a partir do schema Drizzle                                 |
 | `pnpm db:migrate`                               | Aplica as migrations pendentes                                            |
