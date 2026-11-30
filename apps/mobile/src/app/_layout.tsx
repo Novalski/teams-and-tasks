@@ -7,12 +7,17 @@ import * as SystemUI from "expo-system-ui";
 import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createQueryClient } from "@/shared/api/query-client";
+import { keepSplashVisible, useHideSplashWhenReady } from "@/shared/lib/splash";
 import { bootstrapTheme, ThemeToggle, useAppTheme, useNavigationTheme } from "@/shared/theme";
+import { HeaderLogo } from "@/shared/ui";
 
-// Antes do primeiro render: o app já abre no tema padrão (escuro).
-void bootstrapTheme();
+// Antes do primeiro render: a splash (escura) fica visível enquanto o tema salvo é lido;
+// o app já começa no tema padrão (escuro), então não pisca ao trocar.
+keepSplashVisible();
+const themeReady = bootstrapTheme();
 
 const renderHeaderRight = () => <ThemeToggle />;
+const renderHomeTitle = () => <HeaderLogo title="Teams & Tasks" />;
 
 export default function RootLayout() {
   // Um cliente por montagem do app (e não um singleton de módulo), o que isola os testes.
@@ -20,6 +25,7 @@ export default function RootLayout() {
   const { theme } = useAppTheme();
   const navigationTheme = useNavigationTheme();
   const background = navigationTheme.colors.background;
+  useHideSplashWhenReady(themeReady);
 
   // Fundo da janela nativa: evita o branco por trás das transições no tema escuro.
   useEffect(() => {
@@ -32,7 +38,10 @@ export default function RootLayout() {
         <ThemeProvider value={navigationTheme}>
           {/* Stack sem abas: a Home é o menu (cards e resumo levam às listas). */}
           <Stack screenOptions={{ headerRight: renderHeaderRight }}>
-            <Stack.Screen name="index" options={{ title: "Teams & Tasks" }} />
+            <Stack.Screen
+              name="index"
+              options={{ title: "Teams & Tasks", headerTitle: renderHomeTitle }}
+            />
             <Stack.Screen name="teams/index" options={{ title: "Times" }} />
             <Stack.Screen name="teams/new" options={{ title: "Novo time" }} />
             <Stack.Screen name="teams/[id]" options={{ title: "Editar time" }} />

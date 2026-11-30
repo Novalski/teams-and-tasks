@@ -7,6 +7,7 @@
     "dev:contracts": "pnpm --filter @teams-and-tasks/contracts dev",
     "dev:bff": "pnpm build:contracts && pnpm --filter bff... --parallel dev",
     "dev:mobile": "pnpm --filter mobile start",
+    "dev:mobile:android": "pnpm --filter mobile android",
     "typecheck": "pnpm build:contracts && pnpm -r --if-present typecheck",
     "build": "pnpm -r --if-present build",
     "lint": "biome check .",

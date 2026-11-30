@@ -5,7 +5,6 @@ import { useCSSVariable } from "uniwind";
 import { useAppTheme } from "./theme";
 
 const TOKENS = [
-  "--color-primary",
   "--color-background",
   "--color-surface",
   "--color-foreground",
@@ -24,14 +23,16 @@ function asColor(value: string | number | undefined, fallback: ColorValue): Colo
  */
 export function useNavigationTheme(): Theme {
   const { theme } = useAppTheme();
-  const [primary, background, surface, foreground, border, danger] = useCSSVariable([...TOKENS]);
+  const [background, surface, foreground, border, danger] = useCSSVariable([...TOKENS]);
 
   return useMemo(() => {
     const base = theme === "dark" ? DarkTheme : DefaultTheme;
     return {
       ...base,
       colors: {
-        primary: asColor(primary, base.colors.primary),
+        // O navigator usa "primary" em texto (ex.: rótulo de voltar no iOS); o verde não
+        // passa no contraste como texto, então usa a cor de texto do tema.
+        primary: asColor(foreground, base.colors.primary),
         background: asColor(background, base.colors.background),
         card: asColor(surface, base.colors.card),
         text: asColor(foreground, base.colors.text),
@@ -39,5 +40,5 @@ export function useNavigationTheme(): Theme {
         notification: asColor(danger, base.colors.notification),
       },
     };
-  }, [theme, primary, background, surface, foreground, border, danger]);
+  }, [theme, background, surface, foreground, border, danger]);
 }

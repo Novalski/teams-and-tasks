@@ -15,6 +15,7 @@ describe("rotas do app", () => {
 
     expect(await screen.findByText("Visão geral de equipes e tarefas")).toBeOnTheScreen();
     expect(screen).toHavePathname("/");
+    expect(screen.getByRole("header", { name: "Teams & Tasks" })).toBeOnTheScreen();
   });
 
   it("/tasks repassa os filtros da URL para a lista", async () => {

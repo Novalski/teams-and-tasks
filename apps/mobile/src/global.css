@@ -4,13 +4,14 @@
 /*
  * Tokens por tema: viram classes como bg-primary, text-muted, border-border.
  * O Uniwind exige as mesmas variáveis nos dois temas.
- * No escuro, primary/danger são mais claros e o texto sobre eles é escuro,
- * para passar no contraste WCAG AA tanto como fundo quanto como texto.
+ * primary (#00875F) é igual nos dois temas e só é usado como fundo (com texto
+ * branco, contraste 4,53) ou em ícones; como cor de texto não passa no WCAG AA.
+ * danger no escuro é mais claro, com texto escuro, para servir de fundo e de texto.
  */
 @layer theme {
   :root {
     @variant light {
-      --color-primary: #3366ff;
+      --color-primary: #00875f;
       --color-primary-foreground: #ffffff;
       --color-background: #f6f7f9;
       --color-surface: #ffffff;
@@ -22,8 +23,8 @@
     }
 
     @variant dark {
-      --color-primary: #7c9cff;
-      --color-primary-foreground: #0f1115;
+      --color-primary: #00875f;
+      --color-primary-foreground: #ffffff;
       --color-background: #0f1115;
       --color-surface: #1a1d23;
       --color-foreground: #e6e8eb;

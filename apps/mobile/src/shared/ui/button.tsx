@@ -14,7 +14,7 @@ const LABEL: Record<ButtonVariant, string> = {
   primary: "text-primary-foreground",
   secondary: "text-foreground",
   danger: "text-danger-foreground",
-  ghost: "text-primary",
+  ghost: "text-foreground",
 };
 
 // Cor de componentes nativos via `colorClassName` do Uniwind (prefixo accent-).
@@ -22,7 +22,7 @@ const SPINNER: Record<ButtonVariant, string> = {
   primary: "accent-primary-foreground",
   secondary: "accent-foreground",
   danger: "accent-danger-foreground",
-  ghost: "accent-primary",
+  ghost: "accent-foreground",
 };
 
 export interface ButtonProps extends Omit<PressableProps, "children"> {
