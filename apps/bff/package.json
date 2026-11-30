@@ -12,6 +12,7 @@
     "test:watch": "vitest --project unit",
     "test:integration": "vitest run --project integration",
     "test:coverage": "vitest run --coverage",
+    "test:coverage:unit": "vitest run --project unit --coverage",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env src/infra/database/drizzle/migrate.ts",
     "db:migrate:prod": "node dist/infra/database/drizzle/migrate.js",

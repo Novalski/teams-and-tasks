@@ -8,3 +8,10 @@ pre-commit:
     typecheck:
       glob: "*.{ts,tsx}"
       run: pnpm typecheck
+
+# Antes de enviar: lint, typecheck e testes de unidade de todos os pacotes (sem banco).
+# Os testes de integração precisam do Postgres de teste: `pnpm db:up && pnpm test:integration`.
+pre-push:
+  commands:
+    check:
+      run: pnpm check

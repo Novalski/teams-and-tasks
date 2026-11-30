@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { View, type ViewInstance } from "react-native";
 import { StatusButton } from "./status-button";
 
 describe("StatusButton", () => {
@@ -47,5 +48,26 @@ describe("StatusButton", () => {
 
     expect(button).toBeDisabled();
     expect(screen.queryByRole("radio")).toBeNull();
+  });
+
+  it("posiciona as opções logo abaixo do selo e fecha ao tocar fora", async () => {
+    // No Jest não há layout: simula o selo no canto direito de uma tela de 750px.
+    const viewMock = View.prototype as Pick<ViewInstance, "measureInWindow">;
+    const measure = jest
+      .spyOn(viewMock, "measureInWindow")
+      .mockImplementation((callback) => callback(600, 100, 120, 28));
+    try {
+      await render(<StatusButton status="pending" onChange={jest.fn()} />);
+
+      await fireEvent.press(screen.getByRole("button", { name: "Status: Pendente" }));
+
+      const menu = screen.getByTestId("status-options");
+      expect(menu).toHaveStyle({ top: 132, right: 30 });
+
+      await fireEvent.press(screen.getByTestId("status-options-backdrop"));
+      expect(screen.queryByRole("radio")).toBeNull();
+    } finally {
+      measure.mockRestore();
+    }
   });
 });

@@ -34,6 +34,7 @@ export function TeamsField({ teams, value, onChange, error, loading }: Readonly<
               accessibilityRole="checkbox"
               accessibilityLabel={team.name}
               accessibilityState={{ checked }}
+              hitSlop={4}
               onPress={() => toggle(team.id)}
               className="min-h-9 flex-row items-center gap-1 rounded-full border-2 px-3 active:opacity-80"
               style={{

@@ -51,6 +51,7 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "maxWorkers": 2,
     "setupFiles": [
       "<rootDir>/jest.setup.ts"
     ],
@@ -60,6 +61,17 @@
     },
     "transformIgnorePatterns": [
       "node_modules/(?!(.pnpm|(jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|standard-navigation|uniwind|@teams-and-tasks/.*))"
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.{ts,tsx}",
+      "!src/**/*.test.{ts,tsx}",
+      "!src/**/*.d.ts",
+      "!src/test-utils/**",
+      "!src/**/index.ts"
+    ],
+    "coverageReporters": [
+      "text",
+      "html"
     ]
   }
 }

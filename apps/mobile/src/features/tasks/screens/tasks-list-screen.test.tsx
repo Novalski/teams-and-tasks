@@ -180,4 +180,22 @@ describe("TasksListScreen", () => {
     expect(screen.getByText("Sem conexão com o servidor.")).toBeOnTheScreen();
     expect(screen.queryByLabelText("Buscar tarefas")).toBeNull();
   });
+
+  it("carregando mais: indicador no fim da lista", async () => {
+    mockedHook.mockReturnValue(state({ loadingMore: true, hasMore: true }));
+    await render(<TasksListScreen />);
+
+    expect(screen.getByLabelText("Carregando mais tarefas")).toBeOnTheScreen();
+  });
+
+  it("o StatusButton do card troca o status daquela tarefa", async () => {
+    const current = state();
+    mockedHook.mockReturnValue(current);
+    await render(<TasksListScreen />);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Status: Em andamento" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Concluída" }));
+
+    expect(current.changeStatus).toHaveBeenCalledWith(login.id, "completed");
+  });
 });

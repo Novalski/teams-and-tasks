@@ -133,10 +133,18 @@ describe("rotas do app", () => {
     }
   });
 
-  it("rota desconhecida mostra a tela de não encontrada", async () => {
-    await open("/nada-aqui");
+  it("rota desconhecida mostra a tela de não encontrada e volta ao início", async () => {
+    const { fetchMock, restore } = mockFetch();
+    fetchMock.mockResolvedValue(fakeResponse(200, { data: summaryFixture() }));
+    try {
+      await open("/nada-aqui");
 
-    expect(await screen.findByText("Tela não encontrada")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Ir para o início" })).toBeOnTheScreen();
+      expect(await screen.findByText("Tela não encontrada")).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole("button", { name: "Ir para o início" }));
+      expect(screen).toHavePathname("/");
+      expect(await screen.findByText("Visão geral de equipes e tarefas")).toBeOnTheScreen();
+    } finally {
+      restore();
+    }
   });
 });

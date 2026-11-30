@@ -17,6 +17,8 @@
     "test:bff": "pnpm --filter bff test",
     "test:mobile": "pnpm --filter mobile test",
     "test:integration": "pnpm --filter bff test:integration",
+    "test:coverage": "pnpm build:contracts && pnpm --filter mobile test:coverage && pnpm --filter bff test:coverage:unit",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:generate": "pnpm --filter bff db:generate",

@@ -208,4 +208,19 @@ describe("TaskFormScreen: edição", () => {
 
     expect(await screen.findByText("Tarefa não encontrada.")).toBeOnTheScreen();
   });
+
+  describe("TaskFormScreen: falhas ao excluir", () => {
+    it("exclusão recusada: aviso no formulário, sem sair da tela", async () => {
+      const task = taskFixture({ title: "Login" });
+      api.get.mockResolvedValue(task);
+      api.delete.mockRejectedValue(apiError("NETWORK_ERROR", 0));
+      confirm.mockResolvedValue(true);
+      await renderForm({ taskId: task.id });
+
+      await fireEvent.press(await screen.findByRole("button", { name: "Excluir" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Sem conexão com o servidor.");
+      expect(mockRouter.back).not.toHaveBeenCalled();
+    });
+  });
 });

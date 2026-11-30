@@ -2,72 +2,39 @@ import { Pressable, Text, View } from "react-native";
 import { cn } from "@/shared/lib/cn";
 import { readableTextColor } from "@/shared/lib/color";
 
+/** Área de toque extra: o chip tem ~24px de altura; com a folga chega aos 44px recomendados. */
+export const CHIP_HIT_SLOP = 10;
+
 export interface ChipProps {
   label: string;
-  /** Cor vinda da API (ex.: time). Classes do Tailwind não podem ser montadas em tempo de execução. */
+  /**
+   * Cor vinda da API (ex.: time): vira o fundo, e o texto fica preto ou branco, o que tiver
+   * mais contraste. Classes do Tailwind não podem ser montadas em tempo de execução.
+   */
   colorHex?: string;
-  /** Alternativa a `colorHex` para cores do tema (ex.: "bg-status-pending"). */
-  colorClassName?: string;
   selected?: boolean;
   onPress?: () => void;
   className?: string;
 }
 
-interface ResolveChipClassNameParams {
-  isColored?: boolean;
-  colorClassName?: string;
-  selected?: boolean;
+function containerClassName(colored: boolean, selected?: boolean): string | undefined {
+  if (colored) return undefined;
+  return selected ? "border border-primary bg-primary" : "border border-border bg-surface";
 }
 
-function resolveChipClassName({
-  isColored,
-  colorClassName,
-  selected,
-}: ResolveChipClassNameParams): string | undefined {
-  if (isColored) {
-    return colorClassName;
-  }
-
-  if (selected) {
-    return "border border-primary bg-primary";
-  }
-
-  return "border border-border bg-surface";
-}
-
-// Chip colorido por classe (ex.: status) usa texto branco; o contraste é revisto com o StatusButton.
-function resolveChipTextClassName({
-  isColored,
-  selected,
-}: Pick<ResolveChipClassNameParams, "isColored" | "selected">): string {
-  if (isColored) {
-    return "text-white";
-  }
-
-  return selected ? "text-primary-foreground" : "text-foreground";
-}
-
-export function Chip({
-  label,
-  colorHex,
-  colorClassName,
-  selected,
-  onPress,
-  className,
-}: Readonly<ChipProps>) {
-  const isColored = colorHex !== undefined || colorClassName !== undefined;
+export function Chip({ label, colorHex, selected, onPress, className }: Readonly<ChipProps>) {
+  const colored = colorHex !== undefined;
   const containerClass = cn(
     "flex-row items-center rounded-full px-3 py-1",
-    resolveChipClassName({ isColored, colorClassName, selected }),
+    containerClassName(colored, selected),
     className,
-  );
-  const textClass = cn(
-    "text-xs font-medium",
-    !colorHex && resolveChipTextClassName({ isColored, selected }),
   );
   const content = (
     <Text
-      className={textClass}
+      className={cn(
+        "text-xs font-medium",
+        !colored && (selected ? "text-primary-foreground" : "text-foreground"),
+      )}
       style={colorHex ? { color: readableTextColor(colorHex) } : undefined}
       numberOfLines={1}
     >
@@ -89,6 +56,7 @@ export function Chip({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: Boolean(selected) }}
+      hitSlop={CHIP_HIT_SLOP}
       onPress={onPress}
       className={cn(containerClass, "active:opacity-80")}
       style={style}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Modal, Pressable, useWindowDimensions, View, type ViewInstance } from "react-native";
 import { useCSSVariable } from "uniwind";
 import { cn } from "@/shared/lib/cn";
+import { CHIP_HIT_SLOP } from "@/shared/ui";
 import { TASK_STATUS_LABELS } from "../task-status";
 import { StatusBadge } from "./status-badge";
 
@@ -61,7 +62,7 @@ export function StatusButton({ status, onChange, disabled = false }: Readonly<St
         accessibilityHint="Abre as opções de status"
         accessibilityState={{ expanded: open, disabled }}
         disabled={disabled}
-        hitSlop={8}
+        hitSlop={CHIP_HIT_SLOP}
         onPress={() => setOpen(true)}
         className={cn("active:opacity-80", disabled && "opacity-50")}
       >
@@ -71,12 +72,14 @@ export function StatusButton({ status, onChange, disabled = false }: Readonly<St
       <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
         {/* Fundo: tocar fora fecha. Não acessível, senão agruparia as opções num só elemento. */}
         <Pressable
+          testID="status-options-backdrop"
           accessible={false}
           className={cn("flex-1 bg-black/20", !position && "items-center justify-center")}
           onPress={() => setOpen(false)}
         >
           {/* Sem medida (ex.: primeiro quadro), as opções aparecem centralizadas. */}
           <View
+            testID="status-options"
             accessibilityRole="radiogroup"
             accessibilityLabel="Status"
             className={cn(
