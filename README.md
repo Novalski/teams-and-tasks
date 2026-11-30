@@ -45,14 +45,15 @@ Uma tarefa pode pertencer a vários times, e os nomes dos times aparecem na cor 
 
 Tema escuro por padrão; o botão no header alterna entre escuro, claro e o tema do sistema.
 
-| Tela               | Claro                                                          | Escuro                                                        |
-| ------------------ | -------------------------------------------------------------- | ------------------------------------------------------------- |
-| Home               | <img src="docs/screenshots/home-light.png" width="180" />      | <img src="docs/screenshots/home-dark.png" width="180" />      |
-| Tarefas            | <img src="docs/screenshots/tasks-light.png" width="180" />     | <img src="docs/screenshots/tasks-dark.png" width="180" />     |
-| Filtros de tarefas | <img src="docs/screenshots/filters-light.png" width="180" />   | <img src="docs/screenshots/filters-dark.png" width="180" />   |
-| Nova tarefa        | <img src="docs/screenshots/task-form-light.png" width="180" /> | <img src="docs/screenshots/task-form-dark.png" width="180" /> |
-| Times              | <img src="docs/screenshots/teams-light.png" width="180" />     | <img src="docs/screenshots/teams-dark.png" width="180" />     |
-| Novo time          | <img src="docs/screenshots/team-form-light.png" width="180" /> | <img src="docs/screenshots/team-form-dark.png" width="180" /> |
+| Tela               | Claro                                                            | Escuro                                                          |
+| ------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------- |
+| Home               | <img src="docs/screenshots/home-light.png" width="180" />        | <img src="docs/screenshots/home-dark.png" width="180" />        |
+| Tarefas            | <img src="docs/screenshots/tasks-light.png" width="180" />       | <img src="docs/screenshots/tasks-dark.png" width="180" />       |
+| Filtros de tarefas | <img src="docs/screenshots/filters-light.png" width="180" />     | <img src="docs/screenshots/filters-dark.png" width="180" />     |
+| Visualizar tarefa  | <img src="docs/screenshots/task-detail-light.png" width="180" /> | <img src="docs/screenshots/task-detail-dark.png" width="180" /> |
+| Nova tarefa        | <img src="docs/screenshots/task-form-light.png" width="180" />   | <img src="docs/screenshots/task-form-dark.png" width="180" />   |
+| Times              | <img src="docs/screenshots/teams-light.png" width="180" />       | <img src="docs/screenshots/teams-dark.png" width="180" />       |
+| Novo time          | <img src="docs/screenshots/team-form-light.png" width="180" />   | <img src="docs/screenshots/team-form-dark.png" width="180" />   |
 
 O que o app faz:
 
