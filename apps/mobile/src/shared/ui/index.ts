@@ -1,4 +1,4 @@
-export { Button, type ButtonProps } from "./button";
+export { Button, type ButtonIconName, type ButtonProps } from "./button";
 export { Chip, type ChipProps } from "./chip";
 export { EmptyState, type EmptyStateProps } from "./empty-state";
 export { ErrorState, type ErrorStateProps } from "./error-state";

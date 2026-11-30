@@ -113,6 +113,7 @@ export function TeamFormScreen({ teamId }: Readonly<TeamFormScreenProps>) {
           onPress={state.submit}
           loading={saving}
           disabled={busy}
+          leftIcon="save"
         />
         {state.isEdit ? (
           <Button
@@ -120,6 +121,7 @@ export function TeamFormScreen({ teamId }: Readonly<TeamFormScreenProps>) {
             variant="secondary"
             onPress={state.viewTasks}
             disabled={busy}
+            leftIcon="list"
           />
         ) : null}
         {state.isEdit ? (
@@ -129,6 +131,7 @@ export function TeamFormScreen({ teamId }: Readonly<TeamFormScreenProps>) {
             onPress={state.remove}
             loading={deleting}
             disabled={busy}
+            leftIcon="close"
           />
         ) : null}
       </View>

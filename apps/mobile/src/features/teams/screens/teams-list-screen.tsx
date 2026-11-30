@@ -108,7 +108,7 @@ export function TeamsListScreen() {
         className="border-t border-border bg-surface px-4 pt-3"
         style={{ paddingBottom: bottom + 12 }}
       >
-        <Button label="+ Novo time" onPress={state.newTeam} />
+        <Button label="Novo time" onPress={state.newTeam} leftIcon="add" />
       </View>
     </View>
   );

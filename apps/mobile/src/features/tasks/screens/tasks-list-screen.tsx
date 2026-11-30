@@ -114,7 +114,7 @@ export function TasksListScreen() {
         className="border-t border-border bg-surface px-4 pt-3"
         style={{ paddingBottom: bottom + 12 }}
       >
-        <Button label="+ Nova tarefa" onPress={state.newTask} />
+        <Button label="Nova tarefa" onPress={state.newTask} leftIcon="add" />
       </View>
       <TaskFiltersModal
         visible={state.filtersOpen}

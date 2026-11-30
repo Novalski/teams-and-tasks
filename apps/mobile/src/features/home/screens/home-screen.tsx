@@ -79,7 +79,7 @@ export function HomeScreen() {
             </View>
           </View>
         </View>
-        <Button label="+ Nova tarefa" onPress={actions.newTask} />
+        <Button label="Nova tarefa" onPress={actions.newTask} leftIcon="add" />
       </View>
     </ScrollView>
   );
