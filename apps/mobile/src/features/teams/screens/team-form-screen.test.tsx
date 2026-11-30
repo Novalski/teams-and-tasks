@@ -34,7 +34,7 @@ describe("TeamFormScreen: criação", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "Criar time" }));
 
-    expect(await screen.findByText("Informe o nome do time.")).toBeOnTheScreen();
+    expect(await screen.findByText("O tamanho mínimo do nome é 3 caracteres.")).toBeOnTheScreen();
     expect(api.create).not.toHaveBeenCalled();
   });
 

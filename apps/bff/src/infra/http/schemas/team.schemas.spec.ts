@@ -29,6 +29,8 @@ describe("team schemas", () => {
   it.each([
     { name: "", colorHex: "#3366FF" },
     { name: "   ", colorHex: "#3366FF" },
+    { name: "QA", colorHex: "#3366FF" },
+    { name: "  QA  ", colorHex: "#3366FF" },
     { name: "Frontend", colorHex: "blue" },
     { name: "Frontend", colorHex: "#36F" },
     { name: "x".repeat(81), colorHex: "#3366FF" },

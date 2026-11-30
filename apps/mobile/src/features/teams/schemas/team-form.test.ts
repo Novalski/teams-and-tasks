@@ -14,8 +14,12 @@ describe("teamFormSchema", () => {
     expect(teamFormSchema.parse({ ...valid, name: "  Backend  " }).name).toBe("Backend");
   });
 
-  it("nome obrigatório (só espaços também não vale)", () => {
-    expect(messages({ ...valid, name: "   " })).toEqual(["Informe o nome do time."]);
+  it(`nome com pelo menos ${TEAM_LIMITS.NAME_MIN} caracteres, contados após o trim`, () => {
+    const expected = [`O tamanho mínimo do nome é ${TEAM_LIMITS.NAME_MIN} caracteres.`];
+    expect(messages({ ...valid, name: "   " })).toEqual(expected);
+    expect(messages({ ...valid, name: "QA" })).toEqual(expected);
+    expect(messages({ ...valid, name: "  QA  " })).toEqual(expected);
+    expect(messages({ ...valid, name: "Ops" })).toEqual([]);
   });
 
   it("nome e descrição respeitam os limites do contrato", () => {

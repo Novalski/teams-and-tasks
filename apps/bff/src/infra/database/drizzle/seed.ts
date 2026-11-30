@@ -30,7 +30,7 @@ const TEAMS = {
     colorHex: "#AA33CC",
     description: "Pesquisa, design e acessibilidade",
   },
-  qa: { name: "QA", colorHex: "#E53935", description: "Qualidade e testes automatizados" },
+  qa: { name: "Qualidade", colorHex: "#E53935", description: "Qualidade e testes automatizados" },
   data: { name: "Dados", colorHex: "#00ACC1", description: null },
 } as const;
 

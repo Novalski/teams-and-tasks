@@ -5,7 +5,7 @@ export const teamBodySchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1)
+    .min(TEAM_LIMITS.NAME_MIN)
     .max(TEAM_LIMITS.NAME_MAX)
     .describe("Único, sem diferenciar maiúsculas"),
   colorHex: z
