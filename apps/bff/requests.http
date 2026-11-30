@@ -102,8 +102,14 @@ GET {{api}}/tasks
 ### Filtrar por time e status
 GET {{api}}/tasks?teamId={{createTeam.response.body.data.id}}&status=pending
 
+### Atrasadas: vários status (vírgula) e prazo antes de uma data (exclusiva)
+GET {{api}}/tasks?status=pending,in-progress&dueBefore=2026-12-01
+
 ### Buscar, ordenar e paginar (sort: createdAt | dueDate | title | status; "-" = decrescente)
 GET {{api}}/tasks?search=app&sort=dueDate&limit=2&offset=1
+
+### Resumo da Home (today = data do aparelho; atrasadas = abertas com prazo antes dela)
+GET {{api}}/summary?today=2026-12-01
 
 ### Buscar uma tarefa
 GET {{api}}/tasks/{{createTask.response.body.data.id}}
