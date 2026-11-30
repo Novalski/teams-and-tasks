@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, lt, or, type SQL, sql } from "drizzle-orm";
 import { Task } from "../../../../domain/entities/task.js";
 import type { Page } from "../../../../domain/repositories/pagination.js";
 import type {
@@ -54,7 +54,8 @@ export class DrizzleTasksRepository implements TasksRepository {
 
   async findMany({
     teamId,
-    status,
+    statuses,
+    dueBefore,
     search,
     sort,
     limit,
@@ -65,7 +66,10 @@ export class DrizzleTasksRepository implements TasksRepository {
 
     const conditions: SQL[] = [];
 
-    if (status) conditions.push(eq(tasks.status, status));
+    if (statuses?.length) conditions.push(inArray(tasks.status, [...statuses]));
+
+    // `lt` com NULL não é verdadeiro: tarefas sem prazo ficam de fora.
+    if (dueBefore) conditions.push(lt(tasks.dueDate, dueBefore));
 
     if (teamId) {
       const taskIdsOfTeam = this.db

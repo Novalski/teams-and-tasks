@@ -29,7 +29,8 @@ export class InMemoryTasksRepository implements TasksRepository {
 
   async findMany({
     teamId,
-    status,
+    statuses,
+    dueBefore,
     search,
     sort,
     limit,
@@ -39,7 +40,9 @@ export class InMemoryTasksRepository implements TasksRepository {
       .filter(
         (task) =>
           (teamId === undefined || task.belongsToTeam(teamId)) &&
-          (status === undefined || task.status === status) &&
+          (!statuses?.length || statuses.includes(task.status)) &&
+          // Datas YYYY-MM-DD comparam corretamente como texto.
+          (!dueBefore || (task.dueDate !== null && task.dueDate < dueBefore)) &&
           (!search || matchesSearch(search, task.title, task.description)),
       )
       .sort(compareTasks(sort));

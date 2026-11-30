@@ -1,4 +1,4 @@
-import type { PageEnvelope, TeamDto } from "@teams-and-tasks/contracts";
+import type { PageEnvelope, TaskDto, TeamDto } from "@teams-and-tasks/contracts";
 import { ApiError, type ApiErrorCode } from "@/shared/api/api-error";
 
 let sequence = 0;
@@ -10,6 +10,21 @@ export function teamFixture(overrides: Partial<TeamDto> = {}): TeamDto {
     name: `Time ${sequence}`,
     colorHex: "#3366FF",
     description: null,
+    createdAt: "2026-11-29T12:00:00.000Z",
+    updatedAt: "2026-11-29T12:00:00.000Z",
+    ...overrides,
+  };
+}
+
+export function taskFixture(overrides: Partial<TaskDto> = {}): TaskDto {
+  sequence += 1;
+  return {
+    id: `10000000-0000-4000-8000-${String(sequence).padStart(12, "0")}`,
+    title: `Tarefa ${sequence}`,
+    description: null,
+    status: "pending",
+    dueDate: null,
+    teams: [],
     createdAt: "2026-11-29T12:00:00.000Z",
     updatedAt: "2026-11-29T12:00:00.000Z",
     ...overrides,

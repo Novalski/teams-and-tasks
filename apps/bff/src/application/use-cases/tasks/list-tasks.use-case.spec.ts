@@ -48,11 +48,51 @@ describe("ListTasksUseCase", () => {
 
     it("should filter by team and status", async () => {
       expect(titles(await sut.execute({ teamId: backend.id }))).toEqual(["Both"]);
-      expect(titles(await sut.execute({ status: "completed" }))).toEqual(["None"]);
-      expect(titles(await sut.execute({ teamId: frontend.id, status: "pending" }))).toEqual([
+      expect(titles(await sut.execute({ statuses: ["completed"] }))).toEqual(["None"]);
+      expect(titles(await sut.execute({ teamId: frontend.id, statuses: ["pending"] }))).toEqual([
         "Both",
         "Front",
       ]);
+    });
+
+    it("should accept several statuses at once", async () => {
+      await seed(makeTask({ title: "Doing", status: "in-progress", createdAt: day(4) }));
+
+      expect(titles(await sut.execute({ statuses: ["in-progress", "completed"] }))).toEqual([
+        "Doing",
+        "None",
+      ]);
+      expect(titles(await sut.execute({ statuses: [] }))).toHaveLength(4);
+    });
+
+    it("should keep only tasks due before a date (exclusive), leaving undated ones out", async () => {
+      await seed(
+        makeTask({ title: "Late", dueDate: "2026-11-28", createdAt: day(4) }),
+        makeTask({ title: "Today", dueDate: "2026-11-29", createdAt: day(5) }),
+        makeTask({
+          title: "Late doing",
+          status: "in-progress",
+          dueDate: "2026-11-01",
+          createdAt: day(6),
+        }),
+        makeTask({
+          title: "Late done",
+          status: "completed",
+          dueDate: "2026-11-01",
+          createdAt: day(7),
+        }),
+      );
+
+      expect(titles(await sut.execute({ dueBefore: "2026-11-29" }))).toEqual([
+        "Late done",
+        "Late doing",
+        "Late",
+      ]);
+      expect(
+        titles(
+          await sut.execute({ dueBefore: "2026-11-29", statuses: ["pending", "in-progress"] }),
+        ),
+      ).toEqual(["Late doing", "Late"]);
     });
 
     it("should throw when filtering by an unknown team", async () => {
@@ -83,7 +123,7 @@ describe("ListTasksUseCase", () => {
     it("should combine search with other filters", async () => {
       await seed(makeTask({ title: "CI for mobile", status: "completed", createdAt: day(4) }));
 
-      expect(titles(await sut.execute({ search: "CI", status: "completed" }))).toEqual([
+      expect(titles(await sut.execute({ search: "CI", statuses: ["completed"] }))).toEqual([
         "CI for mobile",
       ]);
     });

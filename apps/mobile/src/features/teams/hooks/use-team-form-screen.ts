@@ -36,6 +36,8 @@ export interface TeamFormScreenState {
   saving: boolean;
   remove: () => void;
   deleting: boolean;
+  /** Edição: abre a lista de tarefas filtrada por este time. */
+  viewTasks: () => void;
 }
 
 /** Regras do formulário de time (criação quando `teamId` é ausente, edição quando presente). */
@@ -124,5 +126,9 @@ export function useTeamFormScreen(teamId?: string): TeamFormScreenState {
     saving: formState.isSubmitting,
     remove: () => void remove(),
     deleting: deleteTeam.isPending,
+    // Caminho e parâmetro da rota de tarefas (sem importar a feature tasks).
+    viewTasks: () => {
+      if (teamId) router.push({ pathname: "/tasks", params: { teamId } });
+    },
   };
 }

@@ -1,8 +1,8 @@
+import AntDesignIcon from "@expo/vector-icons/AntDesign";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { TeamDto } from "@teams-and-tasks/contracts";
 import { Pressable, Text, View } from "react-native";
 import { useCSSVariable } from "uniwind";
-import { Chip } from "@/shared/ui";
 
 export interface TeamListItemProps {
   team: TeamDto;
@@ -23,7 +23,12 @@ export function TeamListItem({ team, onPress }: Readonly<TeamListItemProps>) {
       className="flex-row items-center gap-3 rounded-xl border border-border bg-surface p-4 active:opacity-80"
     >
       <View className="flex-1 items-start gap-2">
-        <Chip label={team.name} colorHex={team.colorHex} />
+        <View className="flex flex-row items-center gap-2">
+          <AntDesignIcon name="team" color={team.colorHex} size={32} />
+          <Text className="text-lg" style={{ color: team.colorHex }}>
+            {team.name}
+          </Text>
+        </View>
         {team.description ? (
           <Text className="text-sm text-muted" numberOfLines={2}>
             {team.description}

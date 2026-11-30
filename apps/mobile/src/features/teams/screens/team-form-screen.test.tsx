@@ -6,7 +6,12 @@ import { createTeam, deleteTeam, getTeam, updateTeam } from "../api/teams-api";
 import { TeamFormScreen } from "./team-form-screen";
 
 // Fluxo completo com o hook real: só a API, o roteador e a confirmação são mockados.
-const mockRouter = { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
+const mockRouter = {
+  back: jest.fn(),
+  replace: jest.fn(),
+  push: jest.fn(),
+  canGoBack: jest.fn(() => true),
+};
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter }));
 jest.mock("../api/teams-api");
 jest.mock("@/shared/lib/confirm");
@@ -127,6 +132,25 @@ describe("TeamFormScreen: edição", () => {
       }),
     );
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("Ver tarefas do time abre a lista filtrada por ele", async () => {
+    api.get.mockResolvedValue(team);
+    await renderForm(team.id);
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Ver tarefas do time" }));
+
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/tasks",
+      params: { teamId: team.id },
+    });
+  });
+
+  it("criação não mostra Ver tarefas nem Excluir", async () => {
+    await renderForm();
+
+    expect(screen.queryByRole("button", { name: "Ver tarefas do time" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Excluir time" })).toBeNull();
   });
 
   it("time inexistente: tela de erro", async () => {

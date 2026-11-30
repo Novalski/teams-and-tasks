@@ -36,10 +36,14 @@
   }
 }
 
-/* Iguais nos dois temas; o uso (e o contraste) é definido junto com o StatusButton. */
+/*
+ * Iguais nos dois temas. Fundo de selos com texto branco (status-foreground):
+ * contraste 6,47 / 4,92 / 5,02 / 7,56.
+ */
 @theme {
-  --color-status-pending: #f59e0b;
-  --color-status-in-progress: #3b82f6;
-  --color-status-completed: #16a34a;
-  --color-status-cancelled: #9ca3af;
+  --color-status-pending: #b91c1c;
+  --color-status-in-progress: #a16207;
+  --color-status-completed: #15803d;
+  --color-status-cancelled: #4b5563;
+  --color-status-foreground: #ffffff;
 }

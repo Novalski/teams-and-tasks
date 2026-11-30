@@ -71,7 +71,39 @@ describe("DrizzleTasksRepository", () => {
     );
 
     expect(await titles({ teamId: frontend.id })).toEqual(["A"]);
-    expect(await titles({ status: "completed" })).toEqual(["B"]);
+    expect(await titles({ statuses: ["completed"] })).toEqual(["B"]);
+  });
+
+  it("should filter by several statuses and by due date (exclusive, undated left out)", async () => {
+    await seed(
+      makeTask({ title: "Late", dueDate: "2026-11-28", createdAt: day(1) }),
+      makeTask({ title: "Today", dueDate: "2026-11-29", createdAt: day(2) }),
+      makeTask({ title: "No date", createdAt: day(3) }),
+      makeTask({
+        title: "Late doing",
+        status: "in-progress",
+        dueDate: "2026-11-01",
+        createdAt: day(4),
+      }),
+      makeTask({
+        title: "Late done",
+        status: "completed",
+        dueDate: "2026-11-01",
+        createdAt: day(5),
+      }),
+    );
+
+    expect(await titles({ statuses: ["in-progress", "completed"] })).toEqual([
+      "Late done",
+      "Late doing",
+    ]);
+    expect(await titles({ dueBefore: "2026-11-29" })).toEqual(["Late done", "Late doing", "Late"]);
+    expect(await titles({ dueBefore: "2026-11-29", statuses: ["pending", "in-progress"] })).toEqual(
+      ["Late doing", "Late"],
+    );
+    expect(
+      (await list({ dueBefore: "2026-11-29", statuses: ["pending", "in-progress"] })).total,
+    ).toBe(2);
   });
 
   it("should block deleting a team with tasks at database level", async () => {
@@ -179,7 +211,7 @@ describe("DrizzleTasksRepository", () => {
         }),
       );
 
-      expect(await titles({ search: "CI", status: "completed", teamId: frontend.id })).toEqual([
+      expect(await titles({ search: "CI", statuses: ["completed"], teamId: frontend.id })).toEqual([
         "CI mobile",
       ]);
     });

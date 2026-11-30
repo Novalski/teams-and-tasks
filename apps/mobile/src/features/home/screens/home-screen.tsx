@@ -34,51 +34,53 @@ export function HomeScreen() {
       {refreshFailed ? (
         <RefreshErrorBanner error={error} onRetry={refresh} retrying={refreshing} />
       ) : null}
+      <View className="flex flex-col gap-5 h-full justify-between">
+        <View className="flex-1 gap-4">
+          <Text accessibilityRole="header" className="text-lg font-semibold text-foreground">
+            Visão geral de equipes e tarefas
+          </Text>
 
-      <Text accessibilityRole="header" className="text-lg font-semibold text-foreground">
-        Visão geral de equipes e tarefas
-      </Text>
+          <View className="flex-row gap-4">
+            <OverviewCard
+              icon="people"
+              title="Teams"
+              description={pluralize(summary.teams, "equipe", "equipes")}
+              onPress={actions.openTeams}
+            />
+            <OverviewCard
+              icon="checkmark-done"
+              title="Tasks"
+              description={pluralize(summary.tasks, "tarefa", "tarefas")}
+              onPress={actions.openTasks}
+            />
+          </View>
 
-      <View className="flex-row gap-4">
-        <OverviewCard
-          icon="people"
-          title="Teams"
-          description={pluralize(summary.teams, "equipe", "equipes")}
-          onPress={actions.openTeams}
-        />
-        <OverviewCard
-          icon="checkmark-done"
-          title="Tasks"
-          description={pluralize(summary.tasks, "tarefa", "tarefas")}
-          onPress={actions.openTasks}
-        />
-      </View>
-
-      <View className="gap-2 rounded-xl border border-border bg-surface p-4">
-        <Text accessibilityRole="header" className="text-base font-semibold text-foreground">
-          Resumo de tarefas
-        </Text>
-        <View className="flex-row">
-          <SummaryStat
-            value={summary.inProgress}
-            label="Em andamento"
-            onPress={actions.openInProgress}
-          />
-          <SummaryStat
-            value={summary.cancelled}
-            label="Canceladas"
-            onPress={actions.openCancelled}
-          />
-          <SummaryStat
-            value={summary.overdue}
-            label="Atrasadas"
-            tone="danger"
-            onPress={actions.openOverdue}
-          />
+          <View className="gap-2 rounded-xl border border-border bg-surface p-4">
+            <Text accessibilityRole="header" className="text-base font-semibold text-foreground">
+              Resumo de tarefas
+            </Text>
+            <View className="flex-row">
+              <SummaryStat
+                value={summary.inProgress}
+                label="Em andamento"
+                onPress={actions.openInProgress}
+              />
+              <SummaryStat
+                value={summary.cancelled}
+                label="Canceladas"
+                onPress={actions.openCancelled}
+              />
+              <SummaryStat
+                value={summary.overdue}
+                label="Atrasadas"
+                tone="danger"
+                onPress={actions.openOverdue}
+              />
+            </View>
+          </View>
         </View>
+        <Button label="+ Nova tarefa" onPress={actions.newTask} />
       </View>
-
-      <Button label="+ Nova tarefa" onPress={actions.newTask} />
     </ScrollView>
   );
 }

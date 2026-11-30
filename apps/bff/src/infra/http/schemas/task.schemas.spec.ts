@@ -81,10 +81,26 @@ describe("task schemas", () => {
 
       expect(listTasksQuerySchema.parse({ teamId, status: "pending" })).toMatchObject({
         teamId,
-        status: "pending",
+        status: ["pending"],
       });
       expect(listTasksQuerySchema.safeParse({ teamId: "x" }).success).toBe(false);
       expect(listTasksQuerySchema.safeParse({ status: "done" }).success).toBe(false);
+    });
+
+    it("should accept several comma-separated statuses, ignoring blanks and repeats", () => {
+      expect(
+        listTasksQuerySchema.parse({ status: " pending, in-progress,,pending " }).status,
+      ).toEqual(["pending", "in-progress"]);
+      expect(listTasksQuerySchema.safeParse({ status: "pending,done" }).success).toBe(false);
+      expect(listTasksQuerySchema.safeParse({ status: "," }).success).toBe(false);
+    });
+
+    it("should accept dueBefore only as YYYY-MM-DD", () => {
+      expect(listTasksQuerySchema.parse({ dueBefore: "2026-11-29" }).dueBefore).toBe("2026-11-29");
+      expect(listTasksQuerySchema.parse({}).dueBefore).toBeUndefined();
+      for (const dueBefore of ["29/11/2026", "2026-13-01", "2026-11-29T00:00:00Z"]) {
+        expect(listTasksQuerySchema.safeParse({ dueBefore }).success).toBe(false);
+      }
     });
 
     it("should coerce pagination from strings and enforce its limits", () => {

@@ -116,6 +116,14 @@ export function TeamFormScreen({ teamId }: Readonly<TeamFormScreenProps>) {
         />
         {state.isEdit ? (
           <Button
+            label="Ver tarefas do time"
+            variant="secondary"
+            onPress={state.viewTasks}
+            disabled={busy}
+          />
+        ) : null}
+        {state.isEdit ? (
+          <Button
             label="Excluir time"
             variant="danger"
             onPress={state.remove}

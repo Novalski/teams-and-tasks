@@ -5,17 +5,11 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { DEFAULT_LIMIT, type PageMeta, type TeamBodyInput } from "@teams-and-tasks/contracts";
-import { homeQueryKeys } from "@/features/home";
-import { taskKeys } from "@/features/tasks";
+import { DEFAULT_LIMIT, MAX_LIMIT, type TeamBodyInput } from "@teams-and-tasks/contracts";
+import { nextOffset } from "@/shared/api/pagination";
+import { QUERY_ROOTS } from "@/shared/api/query-roots";
 import { createTeam, deleteTeam, getTeam, listTeams, updateTeam } from "../api/teams-api";
 import { teamKeys } from "../query-keys";
-
-/** Próximo offset, ou `undefined` quando a última página já chegou. */
-export function nextOffset({ offset, limit, total }: PageMeta): number | undefined {
-  const next = offset + limit;
-  return next < total ? next : undefined;
-}
 
 /** Lista paginada (scroll infinito). Ao trocar a busca, mantém a lista anterior até a nova chegar. */
 export function useTeamsList(search: string) {
@@ -26,6 +20,15 @@ export function useTeamsList(search: string) {
     initialPageParam: 0,
     getNextPageParam: (lastPage) => nextOffset(lastPage.meta),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Times para seletores (filtro de tarefas, formulário de tarefa), em ordem alfabética. */
+export function useTeamOptions() {
+  return useQuery({
+    queryKey: teamKeys.options(),
+    queryFn: ({ signal }) => listTeams({ limit: MAX_LIMIT, offset: 0 }, signal),
+    select: (page) => page.data,
   });
 }
 
@@ -46,8 +49,8 @@ function useInvalidateTeamData() {
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: teamKeys.lists() }),
-      queryClient.invalidateQueries({ queryKey: taskKeys.all }),
-      queryClient.invalidateQueries({ queryKey: homeQueryKeys.all }),
+      queryClient.invalidateQueries({ queryKey: [QUERY_ROOTS.tasks] }),
+      queryClient.invalidateQueries({ queryKey: [QUERY_ROOTS.home] }),
     ]);
 }
 

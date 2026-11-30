@@ -135,6 +135,25 @@ describe("tasks routes", () => {
       ]);
     });
 
+    it("should filter by several statuses and by due date (as the app's overdue link does)", async () => {
+      await createTask({ title: "Late doing", status: "in-progress", dueDate: "2026-01-15" });
+      await createTask({ title: "On time", dueDate: "2026-03-01" });
+
+      expect(titles(await http.get("/api/tasks?status=in-progress,completed"))).toEqual([
+        "Late doing",
+        "Fix login",
+      ]);
+      expect(titles(await http.get("/api/tasks?dueBefore=2026-02-15"))).toEqual([
+        "Late doing",
+        "Fix login",
+      ]);
+      expect(
+        titles(await http.get("/api/tasks?status=pending,in-progress&dueBefore=2026-02-15")),
+      ).toEqual(["Late doing"]);
+      expect((await http.get("/api/tasks?status=pending,done")).statusCode).toBe(400);
+      expect((await http.get("/api/tasks?dueBefore=15/02/2026")).statusCode).toBe(400);
+    });
+
     it("should search, sort and paginate", async () => {
       const searched = await http.get("/api/tasks?search=ci");
       const sorted = await http.get("/api/tasks?sort=title");

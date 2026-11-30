@@ -1,5 +1,6 @@
 import {
   TASK_SORT_FIELDS,
+  TASK_STATUSES,
   taskBodySchema,
   taskResponseSchema,
   taskStatusSchema,
@@ -31,9 +32,28 @@ const sort = z
     `Ordenação: ${TASK_SORT_FIELDS.join(", ")}; prefixo "-" para decrescente. Padrão: -createdAt`,
   );
 
+/** `status=pending` ou `status=pending,in-progress` (repetidos são ignorados). */
+const statusList = z
+  .string()
+  .transform((value) => [
+    ...new Set(
+      value
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean),
+    ),
+  ])
+  .pipe(z.array(taskStatusSchema).min(1))
+  .optional()
+  .describe(`Um ou mais status separados por vírgula: ${TASK_STATUSES.join(", ")}`);
+
 export const listTasksQuerySchema = paginationQuerySchema.extend({
   teamId: z.uuid().optional().describe("Somente tarefas deste time"),
-  status: taskStatusSchema.optional().describe("Somente tarefas com este status"),
+  status: statusList,
+  dueBefore: z.iso
+    .date()
+    .optional()
+    .describe("Prazo antes desta data (YYYY-MM-DD, exclusiva); tarefas sem prazo ficam de fora"),
   search: searchQuerySchema.describe("Busca em title e description"),
   sort,
 });

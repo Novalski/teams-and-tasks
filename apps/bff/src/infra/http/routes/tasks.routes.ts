@@ -44,7 +44,8 @@ export const tasksRoutes: FastifyPluginAsyncZod<ApiRoutesOptions> = async (app, 
       },
     },
     async (request) => {
-      const page = await tasks.list.execute(request.query);
+      const { status, ...query } = request.query;
+      const page = await tasks.list.execute({ ...query, statuses: status });
       const teamsById = await tasks.resolveTeams.execute(page.items);
       return toPage(page, request.query, (task) => presentTask(task, teamsById));
     },

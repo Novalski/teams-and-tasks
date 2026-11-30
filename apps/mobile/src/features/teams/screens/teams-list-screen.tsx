@@ -1,4 +1,5 @@
 import { ActivityIndicator, FlatList, RefreshControl, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { pluralize } from "@/shared/lib/plural";
 import {
   Button,
@@ -38,6 +39,7 @@ function renderFooter({
 export function TeamsListScreen() {
   const state = useTeamsListScreen();
   const { view, teams, total, error, appliedSearch, refreshing, refresh } = state;
+  const { bottom } = useSafeAreaInsets();
 
   if (view === "loading") return <Loading />;
 
@@ -64,7 +66,6 @@ export function TeamsListScreen() {
         returnKeyType="search"
         clearButtonMode="while-editing"
       />
-      <Button label="+ Novo time" onPress={state.newTeam} />
       <View className="flex-row items-center gap-2">
         <Text className="text-sm text-muted">{pluralize(total, "time", "times")}</Text>
         {state.searching ? <ActivityIndicator size="small" colorClassName="accent-muted" /> : null}
@@ -80,30 +81,35 @@ export function TeamsListScreen() {
       description={`Nada corresponde a “${appliedSearch}”.`}
     />
   ) : (
-    <EmptyState
-      title="Nenhum time"
-      description="Crie o primeiro time para organizar as tarefas."
-      actionLabel="Criar time"
-      onAction={state.newTeam}
-    />
+    <EmptyState title="Nenhum time" description="Toque em “+ Novo time” para criar o primeiro." />
   );
 
   return (
-    <FlatList
-      className="flex-1 bg-background"
-      contentContainerClassName="grow gap-3 p-4"
-      data={teams}
-      keyExtractor={(team) => team.id}
-      renderItem={({ item }) => (
-        <TeamListItem team={item} onPress={() => state.openTeam(item.id)} />
-      )}
-      ListHeaderComponent={header}
-      ListFooterComponent={footer ?? undefined}
-      ListEmptyComponent={empty}
-      onEndReached={state.loadMore}
-      onEndReachedThreshold={0.5}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-    />
+    <View className="flex-1 bg-background">
+      <FlatList
+        testID="teams-list"
+        className="flex-1 bg-background"
+        contentContainerClassName="grow gap-3 p-4"
+        data={teams}
+        keyExtractor={(team) => team.id}
+        renderItem={({ item }) => (
+          <TeamListItem team={item} onPress={() => state.openTeam(item.id)} />
+        )}
+        ListHeaderComponent={header}
+        ListFooterComponent={footer ?? undefined}
+        ListEmptyComponent={empty}
+        onEndReached={state.loadMore}
+        onEndReachedThreshold={0.5}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+      />
+      {/* Fixo no rodapé: fora da lista, sempre visível; respeita a área segura inferior. */}
+      <View
+        className="border-t border-border bg-surface px-4 pt-3"
+        style={{ paddingBottom: bottom + 12 }}
+      >
+        <Button label="+ Novo time" onPress={state.newTeam} />
+      </View>
+    </View>
   );
 }

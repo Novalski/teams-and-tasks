@@ -1,6 +1,6 @@
-import { renderRouter, screen } from "expo-router/testing-library";
+import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import { fakeResponse, mockFetch } from "@/test-utils/fetch";
-import { pageOf, teamFixture } from "@/test-utils/fixtures";
+import { pageOf, taskFixture, teamFixture } from "@/test-utils/fixtures";
 
 // Usa a pasta de rotas real (com o _layout de verdade) para conferir que cada URL
 // chega na tela certa com os parâmetros certos.
@@ -20,12 +20,41 @@ describe("rotas do app", () => {
     expect(screen.getByRole("header", { name: "Teams & Tasks" })).toBeOnTheScreen();
   });
 
-  it("/tasks repassa os filtros da URL para a lista", async () => {
-    await open("/tasks?status=pending,in-progress&dueBefore=2026-11-29");
+  it("/tasks lê os filtros da URL, envia à API e marca os chips", async () => {
+    const { fetchMock, restore } = mockFetch();
+    fetchMock.mockImplementation(async (url) =>
+      fakeResponse(
+        200,
+        String(url).includes("/api/teams")
+          ? pageOf([teamFixture({ name: "Backend" })])
+          : pageOf([taskFixture({ title: "Deploy atrasado", dueDate: "2026-11-01" })]),
+      ),
+    );
+    try {
+      await open("/tasks?status=pending,in-progress&dueBefore=2026-11-29");
 
-    expect(
-      await screen.findByText("Filtros: Pendente ou Em andamento · prazo antes de 29/11/2026"),
-    ).toBeOnTheScreen();
+      expect(await screen.findByText("Deploy atrasado")).toBeOnTheScreen();
+      const taskUrls = fetchMock.mock.calls
+        .map(([url]) => decodeURIComponent(String(url)))
+        .filter((url) => url.includes("/api/tasks"));
+      expect(taskUrls[0]).toMatch(/status=pending,in-progress&dueBefore=2026-11-29/);
+      // 3 filtros ativos: dois status e o prazo.
+      await fireEvent.press(screen.getByRole("button", { name: "Filtros, 3 ativos" }));
+      expect(screen.getByRole("button", { name: "Pendente" })).toBeSelected();
+      expect(screen.getByRole("button", { name: "Em andamento" })).toBeSelected();
+      expect(screen.getByRole("button", { name: "Prazo vencido" })).toBeSelected();
+
+      // Filtro alterado no modal só vai para a URL ao aplicar (setParams real do expo-router).
+      await fireEvent.press(screen.getByRole("button", { name: "Pendente" }));
+      expect(screen).toHaveSearchParams({
+        status: "pending,in-progress",
+        dueBefore: "2026-11-29",
+      });
+      await fireEvent.press(screen.getByRole("button", { name: "Aplicar filtros" }));
+      expect(screen).toHaveSearchParams({ status: "in-progress", dueBefore: "2026-11-29" });
+    } finally {
+      restore();
+    }
   });
 
   it("/tasks/new abre o formulário de criação", async () => {

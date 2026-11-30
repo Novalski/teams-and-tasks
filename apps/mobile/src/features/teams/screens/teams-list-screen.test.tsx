@@ -40,15 +40,15 @@ describe("TeamsListScreen", () => {
     expect(screen.getByLabelText("Carregando")).toBeOnTheScreen();
   });
 
-  it("lista os times com o nome em chip colorido e a descrição", async () => {
+  it("lista os times com o nome na cor do time e a descrição", async () => {
     mockedHook.mockReturnValue(state());
     await render(<TeamsListScreen />);
 
     expect(screen.getByText("2 times")).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Backend, APIs" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "QA" })).toBeOnTheScreen();
-    expect(screen.getByText("Backend")).toHaveStyle({ color: "#000000" });
-    expect(screen.getByText("QA")).toHaveStyle({ color: "#000000" });
+    expect(screen.getByText("Backend")).toHaveStyle({ color: "#22AA55" });
+    expect(screen.getByText("QA")).toHaveStyle({ color: "#E53935" });
   });
 
   it("tocar num time abre a edição; o botão abre a criação", async () => {
@@ -73,14 +73,25 @@ describe("TeamsListScreen", () => {
     expect(current.setSearch).toHaveBeenCalledWith("qa");
   });
 
-  it("sem times: convida a criar o primeiro", async () => {
+  it("sem times: aponta para o botão fixo de criação", async () => {
     const current = state({ teams: [], total: 0 });
     mockedHook.mockReturnValue(current);
     await render(<TeamsListScreen />);
 
     expect(screen.getByText("Nenhum time")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole("button", { name: "Criar time" }));
+    expect(screen.getByText("Toque em “+ Novo time” para criar o primeiro.")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Criar time" })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "+ Novo time" }));
     expect(current.newTeam).toHaveBeenCalledTimes(1);
+  });
+
+  it("o botão de criação fica fora da lista (fixo no rodapé)", async () => {
+    mockedHook.mockReturnValue(state());
+    await render(<TeamsListScreen />);
+
+    const list = screen.getByTestId("teams-list");
+    expect(list).not.toContainElement(screen.getByRole("button", { name: "+ Novo time" }));
+    expect(list).toContainElement(screen.getByLabelText("Buscar times"));
   });
 
   it("busca sem resultado: mensagem com o termo, sem o convite", async () => {

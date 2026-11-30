@@ -14,7 +14,10 @@ export const DEFAULT_TASK_SORT: TaskSort = { field: "createdAt", direction: "des
 
 export interface TaskFilters {
   teamId?: string;
-  status?: TaskStatus;
+  /** Qualquer um destes status (vazio ou ausente = todos). */
+  statuses?: readonly TaskStatus[];
+  /** Prazo antes desta data (`YYYY-MM-DD`, exclusiva); tarefas sem prazo ficam de fora. */
+  dueBefore?: string;
   /** Busca parcial, sem diferenciar maiúsculas, em `title` e `description`. */
   search?: string;
 }

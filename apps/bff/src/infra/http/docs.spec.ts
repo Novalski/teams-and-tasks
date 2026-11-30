@@ -38,6 +38,7 @@ describe("API docs (Swagger)", () => {
 
     const listTasks = paths["/api/tasks"].get;
     expect(listTasks.parameters.map((p: { name: string }) => p.name).sort()).toEqual([
+      "dueBefore",
       "limit",
       "offset",
       "search",
