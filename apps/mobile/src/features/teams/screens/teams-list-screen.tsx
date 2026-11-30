@@ -81,7 +81,7 @@ export function TeamsListScreen() {
       description={`Nada corresponde a “${appliedSearch}”.`}
     />
   ) : (
-    <EmptyState title="Nenhum time" description="Toque em “+ Novo time” para criar o primeiro." />
+    <EmptyState title="Nenhum time" description="Toque em “Novo time” para criar o primeiro." />
   );
 
   return (

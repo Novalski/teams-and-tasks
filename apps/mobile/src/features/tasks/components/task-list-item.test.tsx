@@ -86,4 +86,27 @@ describe("TaskListItem", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Ideia, Pendente" }));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  it("com onStatusChange, o selo vira StatusButton fora do botão do card", async () => {
+    const onPress = jest.fn();
+    const onStatusChange = jest.fn();
+    await render(
+      <TaskListItem
+        task={taskFixture({ title: "Ideia" })}
+        today={TODAY}
+        onPress={onPress}
+        onStatusChange={onStatusChange}
+      />,
+    );
+
+    const card = screen.getByRole("button", { name: "Ideia, Pendente" });
+    const status = screen.getByRole("button", { name: "Status: Pendente" });
+    expect(card).not.toContainElement(status);
+
+    await fireEvent.press(status);
+    await fireEvent.press(screen.getByRole("radio", { name: "Concluída" }));
+
+    expect(onStatusChange).toHaveBeenCalledWith("completed");
+    expect(onPress).not.toHaveBeenCalled();
+  });
 });

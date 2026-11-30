@@ -57,16 +57,36 @@ describe("rotas do app", () => {
     }
   });
 
-  it("/tasks/new abre o formulário de criação", async () => {
-    await open("/tasks/new");
+  it("/tasks/new?teamId= abre a criação com o time marcado", async () => {
+    const team = teamFixture({ name: "Backend" });
+    const { fetchMock, restore } = mockFetch();
+    fetchMock.mockResolvedValue(fakeResponse(200, pageOf([team])));
+    try {
+      await open(`/tasks/new?teamId=${team.id}`);
 
-    expect(await screen.findByText("Nova tarefa", { exact: true })).toBeOnTheScreen();
+      expect(await screen.findByRole("checkbox", { name: "Backend" })).toBeChecked();
+      expect(screen.getByRole("button", { name: "Criar tarefa" })).toBeOnTheScreen();
+    } finally {
+      restore();
+    }
   });
 
-  it("/tasks/[id] repassa o id", async () => {
-    await open("/tasks/42");
+  it("/tasks/[id] busca a tarefa pelo id e abre a edição", async () => {
+    const task = taskFixture({ title: "Deploy", status: "completed" });
+    const { fetchMock, restore } = mockFetch();
+    fetchMock.mockImplementation(async (url) =>
+      fakeResponse(200, String(url).includes("/api/teams") ? pageOf([]) : { data: task }),
+    );
+    try {
+      await open(`/tasks/${task.id}`);
 
-    expect(await screen.findByText(/Tarefa 42/)).toBeOnTheScreen();
+      expect(await screen.findByDisplayValue("Deploy")).toBeOnTheScreen();
+      const urls = fetchMock.mock.calls.map(([url]) => String(url));
+      expect(urls).toContainEqual(expect.stringMatching(new RegExp(`/api/tasks/${task.id}$`)));
+      expect(screen.getByRole("button", { name: "Status: Concluída" })).toBeOnTheScreen();
+    } finally {
+      restore();
+    }
   });
 
   it("/teams abre a lista de times da API", async () => {

@@ -57,7 +57,7 @@ describe("TeamsListScreen", () => {
     await render(<TeamsListScreen />);
 
     await fireEvent.press(screen.getByRole("button", { name: "QA" }));
-    await fireEvent.press(screen.getByRole("button", { name: "+ Novo time" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Novo time" }));
 
     expect(current.openTeam).toHaveBeenCalledWith(qa.id);
     expect(current.newTeam).toHaveBeenCalledTimes(1);
@@ -79,9 +79,9 @@ describe("TeamsListScreen", () => {
     await render(<TeamsListScreen />);
 
     expect(screen.getByText("Nenhum time")).toBeOnTheScreen();
-    expect(screen.getByText("Toque em “+ Novo time” para criar o primeiro.")).toBeOnTheScreen();
+    expect(screen.getByText("Toque em “Novo time” para criar o primeiro.")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Criar time" })).toBeNull();
-    await fireEvent.press(screen.getByRole("button", { name: "+ Novo time" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Novo time" }));
     expect(current.newTeam).toHaveBeenCalledTimes(1);
   });
 
@@ -90,7 +90,7 @@ describe("TeamsListScreen", () => {
     await render(<TeamsListScreen />);
 
     const list = screen.getByTestId("teams-list");
-    expect(list).not.toContainElement(screen.getByRole("button", { name: "+ Novo time" }));
+    expect(list).not.toContainElement(screen.getByRole("button", { name: "Novo time" }));
     expect(list).toContainElement(screen.getByLabelText("Buscar times"));
   });
 

@@ -15,14 +15,21 @@ const PILL_CLASS: Record<TaskStatus, string> = {
 interface StatusBadgeProps {
   status: TaskStatus;
   selected?: boolean;
+  /** Seta para baixo: indica que o selo abre opções (StatusButton). */
+  showChevron?: boolean;
   onPress?: () => void;
 }
 
 /** Selo com o nome do status (o texto é a informação; a cor reforça). */
-export function StatusBadge({ status, selected, onPress }: Readonly<StatusBadgeProps>) {
+export function StatusBadge({
+  status,
+  selected,
+  showChevron,
+  onPress,
+}: Readonly<StatusBadgeProps>) {
   const defaultClasses: string[] = ["rounded-full px-2.5 py-1"];
 
-  if (onPress) defaultClasses.push("flex flex-row items-center gap-1");
+  if (onPress || showChevron) defaultClasses.push("flex flex-row items-center gap-1");
 
   const badgeContent = (
     <View className={cn(defaultClasses.join(" "), PILL_CLASS[status])}>
@@ -30,6 +37,7 @@ export function StatusBadge({ status, selected, onPress }: Readonly<StatusBadgeP
       <Text className="text-xs font-semibold text-status-foreground">
         {TASK_STATUS_LABELS[status].toLowerCase()}
       </Text>
+      {showChevron ? <Ionicons name="chevron-down" color="white" size={14} /> : null}
     </View>
   );
 

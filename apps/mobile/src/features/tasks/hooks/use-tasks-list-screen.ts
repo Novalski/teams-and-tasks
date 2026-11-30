@@ -1,4 +1,4 @@
-import type { TaskDto, TeamDto } from "@teams-and-tasks/contracts";
+import type { TaskDto, TaskStatus, TeamDto } from "@teams-and-tasks/contracts";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTeamOptions } from "@/features/teams";
@@ -13,6 +13,7 @@ import {
   type TaskListParams,
   toTaskListParams,
 } from "../filters";
+import { useChangeTaskStatus } from "./use-change-task-status";
 import { useTasksList } from "./use-tasks-queries";
 
 export interface TasksListScreenState {
@@ -52,6 +53,9 @@ export interface TasksListScreenState {
   loadMore: () => void;
 
   openTask: (id: string) => void;
+  /** Troca otimista pelo StatusButton do card. */
+  changeStatus: (id: string, status: TaskStatus) => void;
+  /** Com a lista filtrada por time, a nova tarefa já vem com o time marcado. */
   newTask: () => void;
 }
 
@@ -81,6 +85,7 @@ export function useTasksListScreen(): TasksListScreenState {
   }, [debouncedSearch]);
 
   const query = useTasksList(filters);
+  const changeStatus = useChangeTaskStatus();
   const teamOptions = useTeamOptions();
   const { view } = getQueryView(query);
   const tasks = useMemo(() => query.data?.pages.flatMap((page) => page.data) ?? [], [query.data]);
@@ -127,6 +132,12 @@ export function useTasksListScreen(): TasksListScreenState {
     },
 
     openTask: (id) => router.push({ pathname: "/tasks/[id]", params: { id } }),
-    newTask: () => router.push("/tasks/new"),
+    changeStatus,
+    newTask: () =>
+      router.push(
+        filters.teamId
+          ? { pathname: "/tasks/new", params: { teamId: filters.teamId } }
+          : "/tasks/new",
+      ),
   };
 }

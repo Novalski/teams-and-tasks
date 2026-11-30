@@ -37,6 +37,7 @@ function state(overrides: Partial<TasksListScreenState> = {}): TasksListScreenSt
     loadMoreFailed: false,
     loadMore: jest.fn(),
     openTask: jest.fn(),
+    changeStatus: jest.fn(),
     newTask: jest.fn(),
     ...overrides,
   };
@@ -65,7 +66,7 @@ describe("TasksListScreen", () => {
     await render(<TasksListScreen />);
 
     await fireEvent.press(screen.getByRole("button", { name: /^Deploy/ }));
-    await fireEvent.press(screen.getByRole("button", { name: "+ Nova tarefa" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Nova tarefa" }));
 
     expect(current.openTask).toHaveBeenCalledWith(deploy.id);
     expect(current.newTask).toHaveBeenCalledTimes(1);
@@ -121,9 +122,9 @@ describe("TasksListScreen", () => {
     await render(<TasksListScreen />);
 
     expect(screen.getByText("Nenhuma tarefa")).toBeOnTheScreen();
-    expect(screen.getByText("Toque em “+ Nova tarefa” para criar a primeira.")).toBeOnTheScreen();
+    expect(screen.getByText("Toque em “Nova tarefa” para criar a primeira.")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Criar tarefa" })).toBeNull();
-    await fireEvent.press(screen.getByRole("button", { name: "+ Nova tarefa" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Nova tarefa" }));
     expect(current.newTask).toHaveBeenCalledTimes(1);
   });
 
@@ -131,7 +132,7 @@ describe("TasksListScreen", () => {
     mockedHook.mockReturnValue(state());
     await render(<TasksListScreen />);
 
-    const createButton = screen.getByRole("button", { name: "+ Nova tarefa" });
+    const createButton = screen.getByRole("button", { name: "Nova tarefa" });
     const list = screen.getByTestId("tasks-list");
     expect(list).not.toContainElement(createButton);
     expect(list).toContainElement(screen.getByLabelText("Buscar tarefas"));

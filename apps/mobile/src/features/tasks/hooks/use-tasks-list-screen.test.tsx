@@ -174,4 +174,16 @@ describe("useTasksListScreen", () => {
     });
     expect(mockRouter.push).toHaveBeenNthCalledWith(2, "/tasks/new");
   });
+
+  it("lista filtrada por time: a nova tarefa já leva o time", async () => {
+    mockParams = { teamId: TEAM_ID };
+    const result = await renderScreenHook();
+
+    result.current.newTask();
+
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/tasks/new",
+      params: { teamId: TEAM_ID },
+    });
+  });
 });

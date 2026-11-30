@@ -86,7 +86,7 @@ export function TasksListScreen() {
   ) : (
     <EmptyState
       title="Nenhuma tarefa"
-      description="Toque em “+ Nova tarefa” para criar a primeira."
+      description="Toque em “Nova tarefa” para criar a primeira."
     />
   );
 
@@ -99,7 +99,12 @@ export function TasksListScreen() {
         data={state.tasks}
         keyExtractor={(task) => task.id}
         renderItem={({ item }) => (
-          <TaskListItem task={item} today={state.today} onPress={() => state.openTask(item.id)} />
+          <TaskListItem
+            task={item}
+            today={state.today}
+            onPress={() => state.openTask(item.id)}
+            onStatusChange={(status) => state.changeStatus(item.id, status)}
+          />
         )}
         ListHeaderComponent={header}
         ListFooterComponent={renderFooter(state)}

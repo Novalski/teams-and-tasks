@@ -60,7 +60,7 @@ describe("HomeScreen", () => {
     await fireEvent.press(screen.getByRole("button", { name: /Em andamento$/ }));
     await fireEvent.press(screen.getByRole("button", { name: /Canceladas$/ }));
     await fireEvent.press(screen.getByRole("button", { name: /Atrasadas$/ }));
-    await fireEvent.press(screen.getByRole("button", { name: "+ Nova tarefa" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Nova tarefa" }));
 
     for (const action of Object.values(current.actions)) {
       expect(action).toHaveBeenCalledTimes(1);

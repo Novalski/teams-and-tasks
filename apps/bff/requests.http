@@ -103,7 +103,7 @@ GET {{api}}/tasks
 GET {{api}}/tasks?teamId={{createTeam.response.body.data.id}}&status=pending
 
 ### Buscar, ordenar e paginar (sort: createdAt | dueDate | title | status; "-" = decrescente)
-GET {{api}}/tasks?search=app&sort=dueDate&limit=5&offset=0
+GET {{api}}/tasks?search=app&sort=dueDate&limit=2&offset=1
 
 ### Buscar uma tarefa
 GET {{api}}/tasks/{{createTask.response.body.data.id}}

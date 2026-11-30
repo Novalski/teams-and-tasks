@@ -1,5 +1,5 @@
 import { Alert, type AlertButton } from "react-native";
-import { confirmAsync } from "./confirm";
+import { confirmAsync, showAlert } from "./confirm";
 
 function pressButton(text: string) {
   const buttons = jest.mocked(Alert.alert).mock.calls.at(-1)?.[2] as AlertButton[];
@@ -32,5 +32,17 @@ describe("confirmAsync (celular)", () => {
     pressButton("Cancelar");
 
     await expect(result).resolves.toBe(false);
+  });
+});
+
+describe("showAlert (celular)", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("mostra título e mensagem no Alert nativo", () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+
+    showAlert("Falhou", "Sem conexão.");
+
+    expect(alert).toHaveBeenCalledWith("Falhou", "Sem conexão.");
   });
 });
