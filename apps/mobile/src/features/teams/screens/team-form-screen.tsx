@@ -104,12 +104,6 @@ export function TeamFormScreen({ teamId }: Readonly<TeamFormScreenProps>) {
           </View>
         </View>
 
-        {state.formError ? (
-          <Text accessibilityRole="alert" className="text-sm text-danger">
-            {state.formError}
-          </Text>
-        ) : null}
-
         {/* Navegação, não ação do formulário: fica no conteúdo. */}
         {state.isEdit ? (
           <Button

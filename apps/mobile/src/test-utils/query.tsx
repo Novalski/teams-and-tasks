@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { ToastProvider } from "@/shared/ui/toast";
 
 /**
  * Sem retentativas, para os testes de erro não esperarem; `gcTime: Infinity` (queries e mutações)
@@ -14,7 +15,12 @@ export function createTestQueryClient(): QueryClient {
   });
 }
 
+/** Provedores que os hooks de tela usam: cache das queries e avisos (toast). */
 export function QueryWrapper({ children }: { children: ReactNode }) {
   const client = createTestQueryClient();
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
+  );
 }

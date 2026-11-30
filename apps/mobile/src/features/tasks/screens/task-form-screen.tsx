@@ -117,12 +117,6 @@ export function TaskFormScreen({ taskId, presetTeamId }: Readonly<TaskFormScreen
             />
           )}
         />
-
-        {state.formError ? (
-          <Text accessibilityRole="alert" className="text-sm text-danger">
-            {state.formError}
-          </Text>
-        ) : null}
       </ScrollView>
 
       {/* Fixo no rodapé, como nas listas; respeita a área segura inferior. */}

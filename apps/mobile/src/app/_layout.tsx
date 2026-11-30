@@ -9,7 +9,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createQueryClient } from "@/shared/api/query-client";
 import { keepSplashVisible, useHideSplashWhenReady } from "@/shared/lib/splash";
 import { bootstrapTheme, ThemeToggle, useAppTheme, useNavigationTheme } from "@/shared/theme";
-import { HeaderLogo } from "@/shared/ui";
+import { HeaderLogo, ToastProvider } from "@/shared/ui";
 
 // Antes do primeiro render: a splash (escura) fica visível enquanto o tema salvo é lido;
 // o app já começa no tema padrão (escuro), então não pisca ao trocar.
@@ -36,20 +36,23 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider value={navigationTheme}>
-          {/* Stack sem abas: a Home é o menu (cards e resumo levam às listas). */}
-          <Stack screenOptions={{ headerRight: renderHeaderRight }}>
-            <Stack.Screen
-              name="index"
-              options={{ title: "Teams & Tasks", headerTitle: renderHomeTitle }}
-            />
-            <Stack.Screen name="teams/index" options={{ title: "Times" }} />
-            <Stack.Screen name="teams/new" options={{ title: "Novo time" }} />
-            <Stack.Screen name="teams/[id]" options={{ title: "Editar time" }} />
-            <Stack.Screen name="tasks/index" options={{ title: "Tarefas" }} />
-            <Stack.Screen name="tasks/new" options={{ title: "Nova tarefa" }} />
-            <Stack.Screen name="tasks/[id]" options={{ title: "Editar tarefa" }} />
-            <Stack.Screen name="+not-found" options={{ title: "Não encontrada" }} />
-          </Stack>
+          {/* Em volta da navegação: o aviso de "salvo" continua visível depois de voltar. */}
+          <ToastProvider>
+            {/* Stack sem abas: a Home é o menu (cards e resumo levam às listas). */}
+            <Stack screenOptions={{ headerRight: renderHeaderRight }}>
+              <Stack.Screen
+                name="index"
+                options={{ title: "Teams & Tasks", headerTitle: renderHomeTitle }}
+              />
+              <Stack.Screen name="teams/index" options={{ title: "Times" }} />
+              <Stack.Screen name="teams/new" options={{ title: "Novo time" }} />
+              <Stack.Screen name="teams/[id]" options={{ title: "Editar time" }} />
+              <Stack.Screen name="tasks/index" options={{ title: "Tarefas" }} />
+              <Stack.Screen name="tasks/new" options={{ title: "Nova tarefa" }} />
+              <Stack.Screen name="tasks/[id]" options={{ title: "Editar tarefa" }} />
+              <Stack.Screen name="+not-found" options={{ title: "Não encontrada" }} />
+            </Stack>
+          </ToastProvider>
           <StatusBar style={theme === "dark" ? "light" : "dark"} />
         </ThemeProvider>
       </QueryClientProvider>

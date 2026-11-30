@@ -1,12 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { TaskStatus, TeamDto } from "@teams-and-tasks/contracts";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { type Control, type FieldErrors, useForm } from "react-hook-form";
 import { useTeamOptions } from "@/features/teams";
 import { mapServerError } from "@/shared/api/form-errors";
 import { getQueryView, type QueryView } from "@/shared/api/query-view";
 import { confirmAsync } from "@/shared/lib/confirm";
+import { useToast } from "@/shared/ui";
 import {
   TASK_FORM_FIELDS,
   type TaskFormOutput,
@@ -30,8 +31,6 @@ export interface TaskFormScreenState {
 
   control: Control<TaskFormValues, unknown, TaskFormOutput>;
   errors: FieldErrors<TaskFormValues>;
-  /** Erro que não pertence a um campo (ex.: sem conexão, tarefa excluída). */
-  formError: string | null;
 
   teams: TeamDto[];
   teamsLoading: boolean;
@@ -59,7 +58,7 @@ export function useTaskFormScreen(taskId?: string, presetTeamId?: string): TaskF
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
   const changeTaskStatus = useChangeTaskStatus();
-  const [formError, setFormError] = useState<string | null>(null);
+  const toast = useToast();
 
   const form = useForm<TaskFormValues, unknown, TaskFormOutput>({
     resolver: zodResolver(taskFormSchema),
@@ -77,11 +76,14 @@ export function useTaskFormScreen(taskId?: string, presetTeamId?: string): TaskF
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/tasks"));
 
   const submit = handleSubmit(async (values) => {
-    setFormError(null);
     const body = toTaskBody(values);
     try {
       if (taskId) await updateTask.mutateAsync({ id: taskId, body });
       else await createTask.mutateAsync(body);
+      toast({
+        type: "success",
+        message: taskId ? "Tarefa salva." : "Tarefa criada.",
+      });
       leave();
     } catch (error) {
       const { fieldErrors, formError: message } = mapServerError(error, {
@@ -91,7 +93,8 @@ export function useTaskFormScreen(taskId?: string, presetTeamId?: string): TaskF
       for (const { field, message: fieldMessage } of fieldErrors) {
         setError(field, { type: "server", message: fieldMessage }, { shouldFocus: true });
       }
-      setFormError(message);
+      // Erro geral (sem conexão, servidor...): os de campo já aparecem abaixo de cada campo.
+      if (message) toast({ type: "error", message });
     }
   });
 
@@ -105,12 +108,13 @@ export function useTaskFormScreen(taskId?: string, presetTeamId?: string): TaskF
     });
     if (!confirmed) return;
 
-    setFormError(null);
     try {
       await deleteTask.mutateAsync(taskId);
+      toast({ type: "success", message: "Tarefa excluída." });
       leave();
     } catch (error) {
-      setFormError(mapServerError(error, { fields: TASK_FORM_FIELDS }).formError);
+      const { formError: message } = mapServerError(error, { fields: TASK_FORM_FIELDS });
+      if (message) toast({ type: "error", message });
     }
   };
 
@@ -128,7 +132,6 @@ export function useTaskFormScreen(taskId?: string, presetTeamId?: string): TaskF
 
     control: form.control,
     errors: formState.errors,
-    formError,
 
     teams: teamOptions.data ?? [],
     teamsLoading: teamOptions.isPending,

@@ -60,6 +60,7 @@ describe("TeamFormScreen: criação", () => {
       }),
     );
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(await screen.findByLabelText("Time criado.")).toBeOnTheScreen();
   });
 
   it("sem histórico (deep link), volta substituindo pela lista", async () => {
@@ -105,7 +106,9 @@ describe("TeamFormScreen: criação", () => {
     await fireEvent.changeText(screen.getByLabelText("Nome"), "Mobile");
     await fireEvent.press(screen.getByRole("button", { name: "Criar time" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Sem conexão com o servidor.");
+    expect(
+      await screen.findByRole("alert", { name: "Sem conexão com o servidor." }),
+    ).toBeOnTheScreen();
   });
 });
 
@@ -132,6 +135,7 @@ describe("TeamFormScreen: edição", () => {
       }),
     );
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(await screen.findByLabelText("Time salvo.")).toBeOnTheScreen();
   });
 
   it("Ver tarefas do time abre a lista filtrada por ele", async () => {
@@ -181,6 +185,7 @@ describe("TeamFormScreen: edição", () => {
 
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith(team.id));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(await screen.findByLabelText("Time excluído.")).toBeOnTheScreen();
   });
 
   it("time com tarefas: explica por que não excluiu", async () => {
@@ -191,9 +196,11 @@ describe("TeamFormScreen: edição", () => {
 
     await fireEvent.press(await screen.findByRole("button", { name: "Excluir time" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Este time tem tarefas vinculadas e não pode ser excluído.",
-    );
+    expect(
+      await screen.findByRole("alert", {
+        name: "Este time tem tarefas vinculadas e não pode ser excluído.",
+      }),
+    ).toBeOnTheScreen();
     expect(mockRouter.back).not.toHaveBeenCalled();
   });
 });

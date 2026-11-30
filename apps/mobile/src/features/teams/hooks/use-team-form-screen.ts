@@ -1,10 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { type Control, type FieldErrors, useForm } from "react-hook-form";
 import { mapServerError } from "@/shared/api/form-errors";
 import { getQueryView, type QueryView } from "@/shared/api/query-view";
 import { confirmAsync } from "@/shared/lib/confirm";
+import { useToast } from "@/shared/ui";
 import {
   TEAM_FORM_FIELDS,
   type TeamFormOutput,
@@ -29,8 +30,6 @@ export interface TeamFormScreenState {
   errors: FieldErrors<TeamFormValues>;
   /** Para o chip de prévia. */
   preview: { name: string; colorHex: string };
-  /** Erro que não pertence a um campo (ex.: sem conexão, time com tarefas). */
-  formError: string | null;
 
   submit: () => void;
   saving: boolean;
@@ -48,7 +47,7 @@ export function useTeamFormScreen(teamId?: string): TeamFormScreenState {
   const createTeam = useCreateTeam();
   const updateTeam = useUpdateTeam();
   const deleteTeam = useDeleteTeam();
-  const [formError, setFormError] = useState<string | null>(null);
+  const toast = useToast();
 
   const form = useForm<TeamFormValues, unknown, TeamFormOutput>({
     resolver: zodResolver(teamFormSchema),
@@ -66,11 +65,14 @@ export function useTeamFormScreen(teamId?: string): TeamFormScreenState {
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/teams"));
 
   const submit = handleSubmit(async (values) => {
-    setFormError(null);
     const body = toTeamBody(values);
     try {
       if (teamId) await updateTeam.mutateAsync({ id: teamId, body });
       else await createTeam.mutateAsync(body);
+      toast({
+        type: "success",
+        message: teamId ? "Time salvo." : "Time criado.",
+      });
       leave();
     } catch (error) {
       const { fieldErrors, formError: message } = mapServerError(error, {
@@ -80,7 +82,8 @@ export function useTeamFormScreen(teamId?: string): TeamFormScreenState {
       for (const { field, message: fieldMessage } of fieldErrors) {
         setError(field, { type: "server", message: fieldMessage }, { shouldFocus: true });
       }
-      setFormError(message);
+      // Erro geral (sem conexão, servidor...): os de campo já aparecem abaixo de cada campo.
+      if (message) toast({ type: "error", message });
     }
   });
 
@@ -95,12 +98,13 @@ export function useTeamFormScreen(teamId?: string): TeamFormScreenState {
     });
     if (!confirmed) return;
 
-    setFormError(null);
     try {
       await deleteTeam.mutateAsync(teamId);
+      toast({ type: "success", message: "Time excluído." });
       leave();
     } catch (error) {
-      setFormError(mapServerError(error, { fields: TEAM_FORM_FIELDS }).formError);
+      const { formError: message } = mapServerError(error, { fields: TEAM_FORM_FIELDS });
+      if (message) toast({ type: "error", message });
     }
   };
 
@@ -120,7 +124,6 @@ export function useTeamFormScreen(teamId?: string): TeamFormScreenState {
     control: form.control,
     errors: formState.errors,
     preview: { name: name.trim() || "Nome do time", colorHex },
-    formError,
 
     submit: () => void submit(),
     saving: formState.isSubmitting,

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { useTeamOptions } from "@/features/teams";
-import { confirmAsync, showAlert } from "@/shared/lib/confirm";
+import { confirmAsync } from "@/shared/lib/confirm";
 import { apiError, taskFixture, teamFixture } from "@/test-utils/fixtures";
 import { QueryWrapper } from "@/test-utils/query";
 import { createTask, deleteTask, getTask, updateTask, updateTaskStatus } from "../api/tasks-api";
@@ -72,6 +72,7 @@ describe("TaskFormScreen: criação", () => {
       }),
     );
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(await screen.findByLabelText("Tarefa criada.")).toBeOnTheScreen();
   });
 
   it("vindo da lista filtrada por time, já vem com o time marcado", async () => {
@@ -113,7 +114,9 @@ describe("TaskFormScreen: criação", () => {
     await fireEvent.changeText(screen.getByLabelText("Título"), "Deploy");
     await fireEvent.press(screen.getByRole("button", { name: "Criar tarefa" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Sem conexão com o servidor.");
+    expect(
+      await screen.findByRole("alert", { name: "Sem conexão com o servidor." }),
+    ).toBeOnTheScreen();
   });
 });
 
@@ -148,6 +151,7 @@ describe("TaskFormScreen: edição", () => {
       }),
     );
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(await screen.findByLabelText("Tarefa salva.")).toBeOnTheScreen();
   });
 
   it("StatusButton troca o status na hora e grava com PATCH", async () => {
@@ -160,6 +164,7 @@ describe("TaskFormScreen: edição", () => {
 
     expect(await screen.findByRole("button", { name: "Status: Concluída" })).toBeOnTheScreen();
     expect(api.status).toHaveBeenCalledWith(task.id, "completed");
+    expect(await screen.findByLabelText("Status alterado para Concluída.")).toBeOnTheScreen();
   });
 
   it("status recusado: volta ao anterior e avisa", async () => {
@@ -170,12 +175,11 @@ describe("TaskFormScreen: edição", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "Status: Em andamento" }));
     await fireEvent.press(screen.getByRole("radio", { name: "Cancelada" }));
 
-    await waitFor(() =>
-      expect(showAlert).toHaveBeenCalledWith(
-        "Não foi possível alterar o status",
-        "Sem conexão com o servidor.",
-      ),
-    );
+    expect(
+      await screen.findByRole("alert", {
+        name: "Não foi possível alterar o status. Sem conexão com o servidor.",
+      }),
+    ).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Status: Em andamento" })).toBeOnTheScreen();
   });
 
@@ -200,6 +204,7 @@ describe("TaskFormScreen: edição", () => {
 
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith(task.id));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(await screen.findByLabelText("Tarefa excluída.")).toBeOnTheScreen();
   });
 
   it("tarefa não encontrada: tela de erro", async () => {
@@ -219,7 +224,9 @@ describe("TaskFormScreen: edição", () => {
 
       await fireEvent.press(await screen.findByRole("button", { name: "Excluir" }));
 
-      expect(await screen.findByRole("alert")).toHaveTextContent("Sem conexão com o servidor.");
+      expect(
+        await screen.findByRole("alert", { name: "Sem conexão com o servidor." }),
+      ).toBeOnTheScreen();
       expect(mockRouter.back).not.toHaveBeenCalled();
     });
   });

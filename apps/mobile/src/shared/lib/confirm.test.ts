@@ -1,5 +1,5 @@
 import { Alert, type AlertButton, Platform } from "react-native";
-import { confirmAsync, showAlert } from "./confirm";
+import { confirmAsync } from "./confirm";
 
 function pressButton(text: string) {
   const buttons = jest.mocked(Alert.alert).mock.calls.at(-1)?.[2] as AlertButton[];
@@ -35,31 +35,17 @@ describe("confirmAsync (celular)", () => {
   });
 });
 
-describe("showAlert (celular)", () => {
-  afterEach(() => jest.restoreAllMocks());
-
-  it("mostra título e mensagem no Alert nativo", () => {
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-
-    showAlert("Falhou", "Sem conexão.");
-
-    expect(alert).toHaveBeenCalledWith("Falhou", "Sem conexão.");
-  });
-});
-
 describe("no web (Alert do React Native não funciona)", () => {
-  const original = { confirm: window.confirm, alert: window.alert };
+  const original = window.confirm;
 
   beforeEach(() => {
     jest.replaceProperty(Platform, "OS", "web");
     window.confirm = jest.fn(() => true);
-    window.alert = jest.fn();
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
-    window.confirm = original.confirm;
-    window.alert = original.alert;
+    window.confirm = original;
   });
 
   it("confirmAsync usa window.confirm com título e mensagem", async () => {
@@ -71,13 +57,5 @@ describe("no web (Alert do React Native não funciona)", () => {
     jest.mocked(window.confirm).mockReturnValue(false);
     await expect(confirmAsync({ title: "Sair?", confirmLabel: "Sair" })).resolves.toBe(false);
     expect(window.confirm).toHaveBeenLastCalledWith("Sair?");
-  });
-
-  it("showAlert usa window.alert", () => {
-    showAlert("Falhou", "Sem conexão.");
-    showAlert("Pronto");
-
-    expect(window.alert).toHaveBeenNthCalledWith(1, "Falhou\n\nSem conexão.");
-    expect(window.alert).toHaveBeenNthCalledWith(2, "Pronto");
   });
 });
