@@ -8,6 +8,7 @@
     "dev:bff": "pnpm build:contracts && pnpm --filter bff... --parallel dev",
     "dev:mobile": "pnpm --filter mobile start",
     "dev:mobile:android": "pnpm --filter mobile android",
+    "build:android:apk": "EXPO_PUBLIC_API_URL=https://teams-and-tasks-bff.onrender.com pnpm --filter mobile build:apk",
     "typecheck": "pnpm build:contracts && pnpm -r --if-present typecheck",
     "build": "pnpm -r --if-present build",
     "lint": "biome check .",

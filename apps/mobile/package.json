@@ -40,9 +40,10 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo start -a",
+    "ios": "expo start -i",
     "web": "expo start --web",
+    "build:apk": "expo prebuild --platform android --no-install && cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch",
