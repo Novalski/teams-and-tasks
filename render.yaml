@@ -1,0 +1,38 @@
+# Blueprint do Render para a homologação do BFF (https://render.com/docs/blueprint-spec).
+# Banco no Neon: a DATABASE_URL é preenchida no painel do Render, nunca neste arquivo.
+# Migrations e seed rodam da máquina local, apontando para o Neon (ver README, "Homologação").
+services:
+  - type: web
+    name: teams-and-tasks-bff
+    runtime: docker
+    plan: free
+    # Mesma região do banco no Neon (AWS us-east-2).
+    region: ohio
+    branch: main
+    dockerContext: .
+    dockerfilePath: ./apps/bff/Dockerfile
+    # Só fica "no ar" quando o banco responde.
+    healthCheckPath: /health/ready
+    autoDeployTrigger: commit
+    # Commits só do app mobile ou da documentação não geram novo deploy.
+    buildFilter:
+      paths:
+        - apps/bff/**
+        - packages/contracts/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Atrás do proxy do Render: IP real do cliente nos logs.
+      - key: TRUST_PROXY
+        value: "true"
+      - key: LOG_LEVEL
+        value: info
+      # Swagger aberto em homologação, para testar a API pelo navegador.
+      - key: DOCS_ENABLED
+        value: "true"
+      # URL de conexão direta do Neon, com ?sslmode=verify-full.
+      - key: DATABASE_URL
+        sync: false
