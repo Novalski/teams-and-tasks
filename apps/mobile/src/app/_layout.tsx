@@ -5,18 +5,26 @@ import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect, useState } from "react";
+import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createQueryClient } from "@/shared/api/query-client";
 import { keepSplashVisible, useHideSplashWhenReady } from "@/shared/lib/splash";
 import { bootstrapTheme, ThemeToggle, useAppTheme, useNavigationTheme } from "@/shared/theme";
-import { HeaderLogo, ToastProvider } from "@/shared/ui";
+import { HeaderLogo, HomeButton, ToastProvider } from "@/shared/ui";
 
 // Antes do primeiro render: a splash (escura) fica visível enquanto o tema salvo é lido;
 // o app já começa no tema padrão (escuro), então não pisca ao trocar.
 keepSplashVisible();
 const themeReady = bootstrapTheme();
 
-const renderHeaderRight = () => <ThemeToggle />;
+// Fora da Home: casa (volta direto ao início) e tema. Na Home, só o tema.
+const renderHeaderRight = () => (
+  <View className="flex-row items-center gap-1">
+    <HomeButton />
+    <ThemeToggle />
+  </View>
+);
+const renderHomeHeaderRight = () => <ThemeToggle />;
 const renderHomeTitle = () => <HeaderLogo title="Teams & Tasks" />;
 
 export default function RootLayout() {
@@ -42,7 +50,11 @@ export default function RootLayout() {
             <Stack screenOptions={{ headerRight: renderHeaderRight }}>
               <Stack.Screen
                 name="index"
-                options={{ title: "Teams & Tasks", headerTitle: renderHomeTitle }}
+                options={{
+                  title: "Teams & Tasks",
+                  headerTitle: renderHomeTitle,
+                  headerRight: renderHomeHeaderRight,
+                }}
               />
               <Stack.Screen name="teams/index" options={{ title: "Times" }} />
               <Stack.Screen name="teams/new" options={{ title: "Novo time" }} />

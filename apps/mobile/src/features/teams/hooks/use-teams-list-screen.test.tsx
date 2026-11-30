@@ -102,17 +102,19 @@ describe("useTeamsListScreen", () => {
     expect(result.current.teams).toEqual(teams);
   });
 
-  it("abre o time e o formulário de criação", async () => {
+  it("abre as tarefas do time, a edição e o formulário de criação", async () => {
     mockedList.mockResolvedValue(pageOf([]));
     const result = await renderScreenHook();
 
-    result.current.openTeam("abc");
+    result.current.openTeamTasks("abc");
+    result.current.editTeam("abc");
     result.current.newTeam();
 
-    expect(mockPush).toHaveBeenNthCalledWith(1, {
+    expect(mockPush).toHaveBeenNthCalledWith(1, { pathname: "/tasks", params: { teamId: "abc" } });
+    expect(mockPush).toHaveBeenNthCalledWith(2, {
       pathname: "/teams/[id]",
       params: { id: "abc" },
     });
-    expect(mockPush).toHaveBeenNthCalledWith(2, "/teams/new");
+    expect(mockPush).toHaveBeenNthCalledWith(3, "/teams/new");
   });
 });

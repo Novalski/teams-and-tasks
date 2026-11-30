@@ -93,7 +93,11 @@ export function TeamsListScreen() {
         data={teams}
         keyExtractor={(team) => team.id}
         renderItem={({ item }) => (
-          <TeamListItem team={item} onPress={() => state.openTeam(item.id)} />
+          <TeamListItem
+            team={item}
+            onPress={() => state.openTeamTasks(item.id)}
+            onEdit={() => state.editTeam(item.id)}
+          />
         )}
         ListHeaderComponent={header}
         ListFooterComponent={footer ?? undefined}

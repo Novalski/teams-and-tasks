@@ -30,7 +30,9 @@ export interface TeamsListScreenState {
   loadMoreFailed: boolean;
   loadMore: () => void;
 
-  openTeam: (id: string) => void;
+  /** Toque no time: lista de tarefas filtrada por ele. */
+  openTeamTasks: (id: string) => void;
+  editTeam: (id: string) => void;
   newTeam: () => void;
 }
 
@@ -69,7 +71,9 @@ export function useTeamsListScreen(): TeamsListScreenState {
       if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
     },
 
-    openTeam: (id) => router.push({ pathname: "/teams/[id]", params: { id } }),
+    // Caminho e parâmetro da rota de tarefas (sem importar a feature tasks), como em "Ver tarefas do time".
+    openTeamTasks: (teamId) => router.push({ pathname: "/tasks", params: { teamId } }),
+    editTeam: (id) => router.push({ pathname: "/teams/[id]", params: { id } }),
     newTeam: () => router.push("/teams/new"),
   };
 }

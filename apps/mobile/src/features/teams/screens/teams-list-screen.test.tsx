@@ -26,7 +26,8 @@ function state(overrides: Partial<TeamsListScreenState> = {}): TeamsListScreenSt
     loadingMore: false,
     loadMoreFailed: false,
     loadMore: jest.fn(),
-    openTeam: jest.fn(),
+    openTeamTasks: jest.fn(),
+    editTeam: jest.fn(),
     newTeam: jest.fn(),
     ...overrides,
   };
@@ -51,16 +52,27 @@ describe("TeamsListScreen", () => {
     expect(screen.getByText("QA")).toHaveStyle({ color: "#E53935" });
   });
 
-  it("tocar num time abre a edição; o botão abre a criação", async () => {
+  it("tocar num time abre as tarefas dele; o lápis abre a edição; o botão abre a criação", async () => {
     const current = state();
     mockedHook.mockReturnValue(current);
     await render(<TeamsListScreen />);
 
     await fireEvent.press(screen.getByRole("button", { name: "QA" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Editar Backend" }));
     await fireEvent.press(screen.getByRole("button", { name: "Novo time" }));
 
-    expect(current.openTeam).toHaveBeenCalledWith(qa.id);
+    expect(current.openTeamTasks).toHaveBeenCalledWith(qa.id);
+    expect(current.editTeam).toHaveBeenCalledWith(backend.id);
     expect(current.newTeam).toHaveBeenCalledTimes(1);
+  });
+
+  it("o lápis fica fora do botão do card (alcançável pelo leitor de tela)", async () => {
+    mockedHook.mockReturnValue(state());
+    await render(<TeamsListScreen />);
+
+    expect(screen.getByRole("button", { name: "QA" })).not.toContainElement(
+      screen.getByRole("button", { name: "Editar QA" }),
+    );
   });
 
   it("digitar na busca atualiza o texto", async () => {

@@ -112,6 +112,34 @@ describe("rotas do app", () => {
     }
   });
 
+  it("tocar num time em /teams abre /tasks filtrada por ele", async () => {
+    const team = teamFixture({ name: "Backend", description: "APIs" });
+    const { fetchMock, restore } = mockFetch();
+    fetchMock.mockImplementation(async (url) =>
+      fakeResponse(
+        200,
+        String(url).includes("/api/teams")
+          ? pageOf([team])
+          : pageOf([taskFixture({ title: "Endpoint de times" })]),
+      ),
+    );
+    try {
+      await open("/teams");
+
+      await fireEvent.press(await screen.findByRole("button", { name: "Backend, APIs" }));
+
+      expect(await screen.findByText("Endpoint de times")).toBeOnTheScreen();
+      expect(screen).toHavePathname("/tasks");
+      expect(screen).toHaveSearchParams({ teamId: team.id });
+      const taskUrls = fetchMock.mock.calls
+        .map(([url]) => String(url))
+        .filter((url) => url.includes("/api/tasks"));
+      expect(taskUrls.at(-1)).toContain(`teamId=${team.id}`);
+    } finally {
+      restore();
+    }
+  });
+
   it("/teams/new abre o formulário de criação de time", async () => {
     await open("/teams/new");
 
@@ -133,6 +161,66 @@ describe("rotas do app", () => {
     }
   });
 
+  describe("botão Ir para o início", () => {
+    function mockApi() {
+      const task = taskFixture({ title: "Deploy" });
+      const mocked = mockFetch();
+      mocked.fetchMock.mockImplementation(async (url) => {
+        const href = String(url);
+        if (href.includes("/api/summary")) return fakeResponse(200, { data: summaryFixture() });
+        if (href.includes("/api/teams")) return fakeResponse(200, pageOf([]));
+        if (href.includes(`/api/tasks/${task.id}`)) return fakeResponse(200, { data: task });
+        return fakeResponse(200, pageOf([task]));
+      });
+      return { task, restore: mocked.restore };
+    }
+
+    it("não aparece na Home", async () => {
+      const { restore } = mockApi();
+      try {
+        await open("/");
+
+        expect(await screen.findByText("Visão geral de equipes e tarefas")).toBeOnTheScreen();
+        expect(screen.queryByRole("button", { name: "Ir para o início" })).toBeNull();
+      } finally {
+        restore();
+      }
+    });
+
+    it("de uma tela funda (Home → Tarefas → Editar), volta direto para a Home", async () => {
+      const { task, restore } = mockApi();
+      try {
+        await open("/");
+        await fireEvent.press(await screen.findByRole("button", { name: /^Tarefas:/ }));
+        await fireEvent.press(await screen.findByRole("button", { name: /^Deploy/ }));
+        expect(await screen.findByDisplayValue("Deploy")).toBeOnTheScreen();
+        expect(screen).toHavePathname(`/tasks/${task.id}`);
+
+        await fireEvent.press(screen.getByRole("button", { name: "Ir para o início" }));
+
+        expect(screen).toHavePathname("/");
+        expect(await screen.findByText("Visão geral de equipes e tarefas")).toBeOnTheScreen();
+      } finally {
+        restore();
+      }
+    });
+
+    it("aberto por deep link (sem Home na pilha), também chega à Home", async () => {
+      const { task, restore } = mockApi();
+      try {
+        await open(`/tasks/${task.id}`);
+        expect(await screen.findByDisplayValue("Deploy")).toBeOnTheScreen();
+
+        await fireEvent.press(screen.getByRole("button", { name: "Ir para o início" }));
+
+        expect(screen).toHavePathname("/");
+        expect(await screen.findByText("Visão geral de equipes e tarefas")).toBeOnTheScreen();
+      } finally {
+        restore();
+      }
+    });
+  });
+
   it("rota desconhecida mostra a tela de não encontrada e volta ao início", async () => {
     const { fetchMock, restore } = mockFetch();
     fetchMock.mockResolvedValue(fakeResponse(200, { data: summaryFixture() }));
@@ -140,7 +228,8 @@ describe("rotas do app", () => {
       await open("/nada-aqui");
 
       expect(await screen.findByText("Tela não encontrada")).toBeOnTheScreen();
-      await fireEvent.press(screen.getByRole("button", { name: "Ir para o início" }));
+      // O header também tem "Ir para o início" (ícone); aqui, o botão do conteúdo (com texto).
+      await fireEvent.press(screen.getByText("Ir para o início"));
       expect(screen).toHavePathname("/");
       expect(await screen.findByText("Visão geral de equipes e tarefas")).toBeOnTheScreen();
     } finally {

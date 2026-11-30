@@ -42,8 +42,8 @@ describe("HomeScreen", () => {
     await render(<HomeScreen />);
 
     expect(screen.getByText("Visão geral de equipes e tarefas")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Teams: 3 equipes" })).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Tasks: 18 tarefas" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Times: 3 equipes" })).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Tarefas: 18 tarefas" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "12 Em andamento" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "2 Canceladas" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "4 Atrasadas" })).toBeOnTheScreen();
@@ -55,8 +55,8 @@ describe("HomeScreen", () => {
     mockedUseHomeScreen.mockReturnValue(current);
     await render(<HomeScreen />);
 
-    await fireEvent.press(screen.getByRole("button", { name: /^Teams:/ }));
-    await fireEvent.press(screen.getByRole("button", { name: /^Tasks:/ }));
+    await fireEvent.press(screen.getByRole("button", { name: /^Times:/ }));
+    await fireEvent.press(screen.getByRole("button", { name: /^Tarefas:/ }));
     await fireEvent.press(screen.getByRole("button", { name: /Em andamento$/ }));
     await fireEvent.press(screen.getByRole("button", { name: /Canceladas$/ }));
     await fireEvent.press(screen.getByRole("button", { name: /Atrasadas$/ }));

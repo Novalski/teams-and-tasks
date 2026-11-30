@@ -43,13 +43,13 @@ export function HomeScreen() {
           <View className="flex-row gap-4">
             <OverviewCard
               icon="people"
-              title="Teams"
+              title="Times"
               description={pluralize(summary.teams, "equipe", "equipes")}
               onPress={actions.openTeams}
             />
             <OverviewCard
               icon="checkmark-done"
-              title="Tasks"
+              title="Tarefas"
               description={pluralize(summary.tasks, "tarefa", "tarefas")}
               onPress={actions.openTasks}
             />
