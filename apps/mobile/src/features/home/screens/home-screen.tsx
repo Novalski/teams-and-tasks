@@ -1,48 +1,40 @@
-import { useRouter } from "expo-router";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
-import { taskListHref } from "@/features/tasks";
-import { toIsoDate } from "@/shared/lib/date";
 import { pluralize } from "@/shared/lib/plural";
-import { Button, ErrorState, Loading } from "@/shared/ui";
+import { Button, ErrorState, Loading, RefreshErrorBanner } from "@/shared/ui";
 import { OverviewCard } from "../components/overview-card";
 import { SummaryStat } from "../components/summary-stat";
-import { useHomeSummary } from "../hooks/use-home-summary";
+import { useHomeScreen } from "../hooks/use-home-screen";
 
+/** Só layout: estado e ações vêm do useHomeScreen. */
 export function HomeScreen() {
-  const router = useRouter();
-  const today = toIsoDate(new Date());
-  const summary = useHomeSummary(today);
+  const { view, summary, error, refreshFailed, refreshing, refresh, actions } = useHomeScreen();
 
-  if (summary.isPending) return <Loading />;
+  if (view === "loading") return <Loading />;
 
-  const refresh = (
-    <RefreshControl refreshing={summary.isRefetching} onRefresh={() => void summary.refetch()} />
-  );
+  const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={refresh} />;
 
-  if (summary.isError) {
+  if (view === "error" || !summary) {
     return (
       <ScrollView
         className="bg-background"
         contentContainerClassName="flex-1"
-        refreshControl={refresh}
+        refreshControl={refreshControl}
       >
-        <ErrorState
-          error={summary.error}
-          onRetry={() => summary.refetch()}
-          retrying={summary.isRefetching}
-        />
+        <ErrorState error={error} onRetry={refresh} retrying={refreshing} />
       </ScrollView>
     );
   }
-
-  const { teams, tasks, inProgress, cancelled, overdue } = summary.data;
 
   return (
     <ScrollView
       className="flex-1 bg-background"
       contentContainerClassName="gap-4 p-4"
-      refreshControl={refresh}
+      refreshControl={refreshControl}
     >
+      {refreshFailed ? (
+        <RefreshErrorBanner error={error} onRetry={refresh} retrying={refreshing} />
+      ) : null}
+
       <Text accessibilityRole="header" className="text-lg font-semibold text-foreground">
         Visão geral de equipes e tarefas
       </Text>
@@ -51,14 +43,14 @@ export function HomeScreen() {
         <OverviewCard
           icon="people"
           title="Teams"
-          description={pluralize(teams, "equipe", "equipes")}
-          onPress={() => router.push("/teams")}
+          description={pluralize(summary.teams, "equipe", "equipes")}
+          onPress={actions.openTeams}
         />
         <OverviewCard
           icon="checkmark-done"
           title="Tasks"
-          description={pluralize(tasks, "tarefa", "tarefas")}
-          onPress={() => router.push("/tasks")}
+          description={pluralize(summary.tasks, "tarefa", "tarefas")}
+          onPress={actions.openTasks}
         />
       </View>
 
@@ -68,27 +60,25 @@ export function HomeScreen() {
         </Text>
         <View className="flex-row">
           <SummaryStat
-            value={inProgress}
+            value={summary.inProgress}
             label="Em andamento"
-            onPress={() => router.push(taskListHref({ statuses: ["in-progress"] }))}
+            onPress={actions.openInProgress}
           />
           <SummaryStat
-            value={cancelled}
+            value={summary.cancelled}
             label="Canceladas"
-            onPress={() => router.push(taskListHref({ statuses: ["cancelled"] }))}
+            onPress={actions.openCancelled}
           />
           <SummaryStat
-            value={overdue}
+            value={summary.overdue}
             label="Atrasadas"
             tone="danger"
-            onPress={() =>
-              router.push(taskListHref({ statuses: ["pending", "in-progress"], dueBefore: today }))
-            }
+            onPress={actions.openOverdue}
           />
         </View>
       </View>
 
-      <Button label="+ Nova tarefa" onPress={() => router.push("/tasks/new")} />
+      <Button label="+ Nova tarefa" onPress={actions.newTask} />
     </ScrollView>
   );
 }
