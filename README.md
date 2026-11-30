@@ -31,6 +31,7 @@ Uma tarefa pode pertencer a vários times, e os nomes dos times aparecem na cor 
 - [2. Modelo de dados](#2-modelo-de-dados)
   - [Migrations, seed e reprodutibilidade](#migrations-seed-e-reprodutibilidade)
 - [3. Como rodar o projeto](#3-como-rodar-o-projeto)
+  - [Debug (React Native DevTools)](#debug-react-native-devtools)
   - [Scripts](#scripts)
   - [Variáveis de ambiente](#variáveis-de-ambiente)
 - [4. API e exemplos de requisições](#4-api-e-exemplos-de-requisições)
@@ -295,6 +296,21 @@ O app descobre o endereço da API sozinho em desenvolvimento: usa o IP da máqui
 | Emulador Android            | `http://10.0.2.2:3333`                                         |
 | Simulador iOS / Expo Web    | `http://localhost:3333`                                        |
 | Celular físico (mesma rede) | `http://<IP da máquina>:3333`, ex.: `http://192.168.0.10:3333` |
+
+### Debug (React Native DevTools)
+
+O React Native DevTools já vem com o React Native e o Hermes; não há nada para instalar. Com o app aberto no emulador ou no celular, aperte **`j`** no terminal do Metro, ou use **Open DevTools** no menu de desenvolvimento do app. Abre uma janela própria conectada ao app:
+
+| Painel     | Para quê                                                                              |
+| ---------- | ------------------------------------------------------------------------------------- |
+| Console    | Logs do app (`console.*`), avisos e erros                                             |
+| Network    | Chamadas ao BFF: URL, status, cabeçalhos, corpo e tempo (o `http-client` usa `fetch`) |
+| Sources    | Breakpoints e execução passo a passo no código TypeScript                             |
+| Components | Árvore de componentes com props e estado; o Profiler mostra renders lentos            |
+
+Na web (`w` no Metro), use o DevTools do próprio navegador. Só uma janela de DevTools conecta ao app por vez.
+
+**Linux com VS Code instalado via snap:** se o `j` não abrir nada, rode o Expo num terminal do sistema, fora do VS Code. O terminal integrado do VS Code snap passa para os programas variáveis que apontam para as bibliotecas GTK do próprio snap (`GTK_PATH`, `GIO_MODULE_DIR`, `LOCPATH` etc.), e com elas a janela do DevTools fecha assim que abre.
 
 ### Scripts
 
