@@ -1,9 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { useTeamOptions } from "@/features/teams";
-import { confirmAsync } from "@/shared/lib/confirm";
 import { apiError, taskFixture, teamFixture } from "@/test-utils/fixtures";
 import { QueryWrapper } from "@/test-utils/query";
-import { createTask, deleteTask, getTask, updateTask, updateTaskStatus } from "../api/tasks-api";
+import { createTask, getTask, updateTask } from "../api/tasks-api";
 import { TaskFormScreen } from "./task-form-screen";
 
 // Fluxo completo com o hook real: só a API, o roteador, os times e os avisos são mockados.
@@ -16,16 +15,12 @@ const mockRouter = {
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter }));
 jest.mock("../api/tasks-api");
 jest.mock("@/features/teams", () => ({ useTeamOptions: jest.fn() }));
-jest.mock("@/shared/lib/confirm");
 
 const api = {
   get: jest.mocked(getTask),
   create: jest.mocked(createTask),
   update: jest.mocked(updateTask),
-  status: jest.mocked(updateTaskStatus),
-  delete: jest.mocked(deleteTask),
 };
-const confirm = jest.mocked(confirmAsync);
 const backend = teamFixture({ name: "Backend", colorHex: "#22AA55" });
 const qa = teamFixture({ name: "Qualidade", colorHex: "#E53935" });
 
@@ -154,57 +149,29 @@ describe("TaskFormScreen: edição", () => {
     expect(await screen.findByLabelText("Tarefa salva.")).toBeOnTheScreen();
   });
 
-  it("StatusButton troca o status na hora e grava com PATCH", async () => {
+  it("edição só tem os campos: status e exclusão ficam na tela de visualizar", async () => {
     api.get.mockResolvedValue(task);
-    api.status.mockResolvedValue({ ...task, status: "completed" });
     await renderForm({ taskId: task.id });
 
-    await fireEvent.press(await screen.findByRole("button", { name: "Status: Em andamento" }));
-    await fireEvent.press(screen.getByRole("radio", { name: "Concluída" }));
-
-    expect(await screen.findByRole("button", { name: "Status: Concluída" })).toBeOnTheScreen();
-    expect(api.status).toHaveBeenCalledWith(task.id, "completed");
-    expect(await screen.findByLabelText("Status alterado para Concluída.")).toBeOnTheScreen();
+    expect(await screen.findByDisplayValue("Login")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: /^Status:/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Excluir" })).toBeNull();
   });
 
-  it("status recusado: volta ao anterior e avisa", async () => {
+  it("sem histórico (deep link na edição): salvar abre o detalhe da tarefa", async () => {
+    mockRouter.canGoBack.mockReturnValue(false);
     api.get.mockResolvedValue(task);
-    api.status.mockRejectedValue(apiError("NETWORK_ERROR", 0));
+    api.update.mockResolvedValue(task);
     await renderForm({ taskId: task.id });
 
-    await fireEvent.press(await screen.findByRole("button", { name: "Status: Em andamento" }));
-    await fireEvent.press(screen.getByRole("radio", { name: "Cancelada" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Salvar" }));
 
-    expect(
-      await screen.findByRole("alert", {
-        name: "Não foi possível alterar o status. Sem conexão com o servidor.",
+    await waitFor(() =>
+      expect(mockRouter.replace).toHaveBeenCalledWith({
+        pathname: "/tasks/[id]",
+        params: { id: task.id },
       }),
-    ).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Status: Em andamento" })).toBeOnTheScreen();
-  });
-
-  it("excluir pede confirmação; cancelar não exclui", async () => {
-    api.get.mockResolvedValue(task);
-    confirm.mockResolvedValue(false);
-    await renderForm({ taskId: task.id });
-
-    await fireEvent.press(await screen.findByRole("button", { name: "Excluir" }));
-
-    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
-    expect(api.delete).not.toHaveBeenCalled();
-  });
-
-  it("excluir confirmado: exclui e volta", async () => {
-    api.get.mockResolvedValue(task);
-    api.delete.mockResolvedValue(undefined);
-    confirm.mockResolvedValue(true);
-    await renderForm({ taskId: task.id });
-
-    await fireEvent.press(await screen.findByRole("button", { name: "Excluir" }));
-
-    await waitFor(() => expect(api.delete).toHaveBeenCalledWith(task.id));
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
-    expect(await screen.findByLabelText("Tarefa excluída.")).toBeOnTheScreen();
+    );
   });
 
   it("tarefa não encontrada: tela de erro", async () => {
@@ -212,22 +179,5 @@ describe("TaskFormScreen: edição", () => {
     await renderForm({ taskId: "nada" });
 
     expect(await screen.findByText("Tarefa não encontrada.")).toBeOnTheScreen();
-  });
-
-  describe("TaskFormScreen: falhas ao excluir", () => {
-    it("exclusão recusada: aviso no formulário, sem sair da tela", async () => {
-      const task = taskFixture({ title: "Login" });
-      api.get.mockResolvedValue(task);
-      api.delete.mockRejectedValue(apiError("NETWORK_ERROR", 0));
-      confirm.mockResolvedValue(true);
-      await renderForm({ taskId: task.id });
-
-      await fireEvent.press(await screen.findByRole("button", { name: "Excluir" }));
-
-      expect(
-        await screen.findByRole("alert", { name: "Sem conexão com o servidor." }),
-      ).toBeOnTheScreen();
-      expect(mockRouter.back).not.toHaveBeenCalled();
-    });
   });
 });

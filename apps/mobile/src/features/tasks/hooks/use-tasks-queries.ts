@@ -40,11 +40,12 @@ export function useTasksList(filters: TaskListFilters) {
   });
 }
 
-export function useTask(id: string | undefined) {
+/** `enabled: false` para de buscar (ex.: logo após excluir, enquanto a tela sai). */
+export function useTask(id: string | undefined, { enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: taskKeys.detail(id ?? ""),
     queryFn: ({ signal }) => getTask(id as string, signal),
-    enabled: Boolean(id),
+    enabled: enabled && Boolean(id),
   });
 }
 

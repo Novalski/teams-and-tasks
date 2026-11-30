@@ -61,7 +61,8 @@ export default function RootLayout() {
               <Stack.Screen name="teams/[id]" options={{ title: "Editar time" }} />
               <Stack.Screen name="tasks/index" options={{ title: "Tarefas" }} />
               <Stack.Screen name="tasks/new" options={{ title: "Nova tarefa" }} />
-              <Stack.Screen name="tasks/[id]" options={{ title: "Editar tarefa" }} />
+              <Stack.Screen name="tasks/[id]/index" options={{ title: "Tarefa" }} />
+              <Stack.Screen name="tasks/[id]/edit" options={{ title: "Editar tarefa" }} />
               <Stack.Screen name="+not-found" options={{ title: "Não encontrada" }} />
             </Stack>
           </ToastProvider>

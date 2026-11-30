@@ -1,10 +1,9 @@
 import { TASK_LIMITS } from "@teams-and-tasks/contracts";
 import { Controller } from "react-hook-form";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, ErrorState, Loading, RefreshErrorBanner, TextField } from "@/shared/ui";
 import { DueDateField } from "../components/due-date-field";
-import { StatusButton } from "../components/status-button";
 import { TeamsField } from "../components/teams-field";
 import { useTaskFormScreen } from "../hooks/use-task-form-screen";
 
@@ -18,8 +17,7 @@ export interface TaskFormScreenProps {
 /** Só layout: estado e ações vêm do useTaskFormScreen. */
 export function TaskFormScreen({ taskId, presetTeamId }: Readonly<TaskFormScreenProps>) {
   const state = useTaskFormScreen(taskId, presetTeamId);
-  const { control, errors, saving, deleting } = state;
-  const busy = saving || deleting;
+  const { control, errors, saving } = state;
   const { bottom } = useSafeAreaInsets();
 
   if (state.view === "loading") return <Loading />;
@@ -46,13 +44,6 @@ export function TaskFormScreen({ taskId, presetTeamId }: Readonly<TaskFormScreen
             onRetry={state.reload}
             retrying={state.reloading}
           />
-        ) : null}
-
-        {state.status ? (
-          <View className="flex-row items-center gap-3">
-            <Text className="text-sm font-medium text-foreground">Status</Text>
-            <StatusButton status={state.status} onChange={state.changeStatus} disabled={busy} />
-          </View>
         ) : null}
 
         <Controller
@@ -119,27 +110,16 @@ export function TaskFormScreen({ taskId, presetTeamId }: Readonly<TaskFormScreen
         />
       </ScrollView>
 
-      {/* Fixo no rodapé, como nas listas; respeita a área segura inferior. */}
+      {/* Fixo no rodapé, como nas listas; respeita a área segura inferior.
+          Status e exclusão ficam na tela de visualizar tarefa. */}
       <View
         className="flex-row gap-3 border-t border-border bg-surface px-4 pt-3"
         style={{ paddingBottom: bottom + 12 }}
       >
-        {state.isEdit ? (
-          <Button
-            label="Excluir"
-            variant="danger"
-            onPress={state.remove}
-            loading={deleting}
-            disabled={busy}
-            leftIcon="trash-outline"
-            className="flex-1"
-          />
-        ) : null}
         <Button
           label={state.isEdit ? "Salvar" : "Criar tarefa"}
           onPress={state.submit}
           loading={saving}
-          disabled={busy}
           leftIcon="save"
           className="flex-1"
         />

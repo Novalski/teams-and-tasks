@@ -81,19 +81,66 @@ describe("rotas do app", () => {
     }
   });
 
-  it("/tasks/[id] busca a tarefa pelo id e abre a edição", async () => {
+  it("/tasks/[id] abre a tela de visualizar tarefa", async () => {
     const task = taskFixture({ title: "Deploy", status: "completed" });
+    const { fetchMock, restore } = mockFetch();
+    fetchMock.mockResolvedValue(fakeResponse(200, { data: task }));
+    try {
+      await open(`/tasks/${task.id}`);
+
+      expect(await screen.findByRole("header", { name: "Deploy" })).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Status: Concluída" })).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Editar" })).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Excluir" })).toBeOnTheScreen();
+      const urls = fetchMock.mock.calls.map(([url]) => String(url));
+      expect(urls).toContainEqual(expect.stringMatching(new RegExp(`/api/tasks/${task.id}$`)));
+    } finally {
+      restore();
+    }
+  });
+
+  it("/tasks/[id]/edit abre direto o formulário de edição", async () => {
+    const task = taskFixture({ title: "Deploy" });
     const { fetchMock, restore } = mockFetch();
     fetchMock.mockImplementation(async (url) =>
       fakeResponse(200, String(url).includes("/api/teams") ? pageOf([]) : { data: task }),
     );
     try {
-      await open(`/tasks/${task.id}`);
+      await open(`/tasks/${task.id}/edit`);
 
       expect(await screen.findByDisplayValue("Deploy")).toBeOnTheScreen();
-      const urls = fetchMock.mock.calls.map(([url]) => String(url));
-      expect(urls).toContainEqual(expect.stringMatching(new RegExp(`/api/tasks/${task.id}$`)));
-      expect(screen.getByRole("button", { name: "Status: Concluída" })).toBeOnTheScreen();
+      expect(screen.getByRole("button", { name: "Salvar" })).toBeOnTheScreen();
+    } finally {
+      restore();
+    }
+  });
+
+  it("lista → visualizar → editar → salvar volta ao detalhe com os dados novos", async () => {
+    let task = taskFixture({ title: "Deploy" });
+    const { fetchMock, restore } = mockFetch();
+    fetchMock.mockImplementation(async (url, init) => {
+      const href = String(url);
+      if (init?.method === "PUT") {
+        task = { ...task, ...JSON.parse(String(init.body)), teams: [] };
+        return fakeResponse(200, { data: task });
+      }
+      if (href.includes("/api/teams")) return fakeResponse(200, pageOf([]));
+      if (href.includes(`/api/tasks/${task.id}`)) return fakeResponse(200, { data: task });
+      return fakeResponse(200, pageOf([task]));
+    });
+    try {
+      await open("/tasks");
+      await fireEvent.press(await screen.findByRole("button", { name: /^Deploy/ }));
+      expect(await screen.findByRole("header", { name: "Deploy" })).toBeOnTheScreen();
+      expect(screen).toHavePathname(`/tasks/${task.id}`);
+
+      await fireEvent.press(screen.getByRole("button", { name: "Editar" }));
+      expect(screen).toHavePathname(`/tasks/${task.id}/edit`);
+      await fireEvent.changeText(await screen.findByDisplayValue("Deploy"), "Deploy em produção");
+      await fireEvent.press(screen.getByRole("button", { name: "Salvar" }));
+
+      expect(await screen.findByRole("header", { name: "Deploy em produção" })).toBeOnTheScreen();
+      expect(screen).toHavePathname(`/tasks/${task.id}`);
     } finally {
       restore();
     }
@@ -187,14 +234,15 @@ describe("rotas do app", () => {
       }
     });
 
-    it("de uma tela funda (Home → Tarefas → Editar), volta direto para a Home", async () => {
+    it("de uma tela funda (Home → Tarefas → Tarefa → Editar), volta direto para a Home", async () => {
       const { task, restore } = mockApi();
       try {
         await open("/");
         await fireEvent.press(await screen.findByRole("button", { name: /^Tarefas:/ }));
         await fireEvent.press(await screen.findByRole("button", { name: /^Deploy/ }));
+        await fireEvent.press(await screen.findByRole("button", { name: "Editar" }));
         expect(await screen.findByDisplayValue("Deploy")).toBeOnTheScreen();
-        expect(screen).toHavePathname(`/tasks/${task.id}`);
+        expect(screen).toHavePathname(`/tasks/${task.id}/edit`);
 
         await fireEvent.press(screen.getByRole("button", { name: "Ir para o início" }));
 
@@ -208,7 +256,7 @@ describe("rotas do app", () => {
     it("aberto por deep link (sem Home na pilha), também chega à Home", async () => {
       const { task, restore } = mockApi();
       try {
-        await open(`/tasks/${task.id}`);
+        await open(`/tasks/${task.id}/edit`);
         expect(await screen.findByDisplayValue("Deploy")).toBeOnTheScreen();
 
         await fireEvent.press(screen.getByRole("button", { name: "Ir para o início" }));

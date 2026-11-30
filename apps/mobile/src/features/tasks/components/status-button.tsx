@@ -11,6 +11,18 @@ import { StatusBadge } from "./status-badge";
 const GAP = 4;
 const SCREEN_MARGIN = 8;
 
+interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+interface Size {
+  width: number;
+  height: number;
+}
+
 export interface StatusButtonProps {
   status: TaskStatus;
   onChange: (status: TaskStatus) => void;
@@ -19,7 +31,26 @@ export interface StatusButtonProps {
 
 interface Position {
   top: number;
-  right: number;
+  left: number;
+}
+
+/**
+ * Onde abrir as opções, sempre dentro da tela:
+ * - na horizontal, alinhadas pela direita do selo (no card, o selo fica no canto direito); se
+ *   não couberem, alinhadas pela esquerda (ex.: selo perto da borda esquerda, no detalhe);
+ * - na vertical, logo abaixo do selo; sem espaço embaixo, logo acima.
+ */
+export function placeStatusMenu(anchor: Rect, menu: Size, screen: Size): Position {
+  const maxLeft = screen.width - menu.width - SCREEN_MARGIN;
+  let left = anchor.x + anchor.width - menu.width;
+  if (left < SCREEN_MARGIN) left = anchor.x;
+  left = Math.max(SCREEN_MARGIN, Math.min(left, maxLeft));
+
+  let top = anchor.y + anchor.height + GAP;
+  if (top + menu.height > screen.height - SCREEN_MARGIN) top = anchor.y - GAP - menu.height;
+  top = Math.max(SCREEN_MARGIN, top);
+
+  return { top, left };
 }
 
 /**
@@ -28,23 +59,26 @@ interface Position {
  */
 export function StatusButton({ status, onChange, disabled = false }: Readonly<StatusButtonProps>) {
   const anchorRef = useRef<ViewInstance>(null);
-  const { width } = useWindowDimensions();
+  const screen = useWindowDimensions();
   const [open, setOpen] = useState(false);
-  const [position, setPosition] = useState<Position | null>(null);
+  const [anchor, setAnchor] = useState<Rect | null>(null);
+  const [menuSize, setMenuSize] = useState<Size | null>(null);
   const foreground = useCSSVariable("--color-foreground");
 
   useEffect(() => {
     if (!open) {
-      setPosition(null);
+      setAnchor(null);
       return;
     }
-    anchorRef.current?.measureInWindow((x, y, anchorWidth, anchorHeight) => {
-      setPosition({
-        top: y + anchorHeight + GAP,
-        right: Math.max(SCREEN_MARGIN, width - (x + anchorWidth)),
-      });
-    });
-  }, [open, width]);
+    anchorRef.current?.measureInWindow((x, y, width, height) => setAnchor({ x, y, width, height }));
+  }, [open]);
+
+  // Precisa da posição do selo e do tamanho real das opções (medido no primeiro quadro, ainda
+  // invisível, para não aparecerem num lugar e pularem para outro).
+  const position =
+    anchor && menuSize
+      ? placeStatusMenu(anchor, menuSize, { width: screen.width, height: screen.height })
+      : null;
 
   const choose = (next: TaskStatus) => {
     setOpen(false);
@@ -74,19 +108,25 @@ export function StatusButton({ status, onChange, disabled = false }: Readonly<St
         <Pressable
           testID="status-options-backdrop"
           accessible={false}
-          className={cn("flex-1 bg-black/20", !position && "items-center justify-center")}
+          className={cn("flex-1 bg-black/20", !anchor && "items-center justify-center")}
           onPress={() => setOpen(false)}
         >
-          {/* Sem medida (ex.: primeiro quadro), as opções aparecem centralizadas. */}
+          {/* Sem a posição do selo (não medida), as opções aparecem centralizadas. */}
           <View
             testID="status-options"
             accessibilityRole="radiogroup"
             accessibilityLabel="Status"
+            onLayout={(event) => {
+              const { width, height } = event.nativeEvent.layout;
+              setMenuSize((current) =>
+                current?.width === width && current.height === height ? current : { width, height },
+              );
+            }}
             className={cn(
               "min-w-48 overflow-hidden rounded-lg border border-border bg-surface",
-              position && "absolute",
+              anchor && "absolute",
             )}
-            style={position ?? undefined}
+            style={anchor ? (position ?? { opacity: 0 }) : undefined}
           >
             {TASK_STATUSES.map((option, index) => {
               const checked = option === status;

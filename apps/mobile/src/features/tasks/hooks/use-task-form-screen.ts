@@ -1,12 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { TaskStatus, TeamDto } from "@teams-and-tasks/contracts";
+import type { TeamDto } from "@teams-and-tasks/contracts";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { type Control, type FieldErrors, useForm } from "react-hook-form";
 import { useTeamOptions } from "@/features/teams";
 import { mapServerError } from "@/shared/api/form-errors";
 import { getQueryView, type QueryView } from "@/shared/api/query-view";
-import { confirmAsync } from "@/shared/lib/confirm";
 import { useToast } from "@/shared/ui";
 import {
   TASK_FORM_FIELDS,
@@ -16,8 +15,7 @@ import {
   toTaskBody,
   toTaskFormValues,
 } from "../schemas/task-form";
-import { useChangeTaskStatus } from "./use-change-task-status";
-import { useCreateTask, useDeleteTask, useTask, useUpdateTask } from "./use-tasks-queries";
+import { useCreateTask, useTask, useUpdateTask } from "./use-tasks-queries";
 
 export interface TaskFormScreenState {
   isEdit: boolean;
@@ -35,19 +33,14 @@ export interface TaskFormScreenState {
   teams: TeamDto[];
   teamsLoading: boolean;
 
-  /** Edição: status atual (já com a troca otimista) e a troca pelo StatusButton. */
-  status: TaskStatus | null;
-  changeStatus: (status: TaskStatus) => void;
-
   submit: () => void;
   saving: boolean;
-  remove: () => void;
-  deleting: boolean;
 }
 
 /**
  * Regras do formulário de tarefa (criação quando `taskId` é ausente, edição quando presente).
  * `presetTeamId`: na criação, time já marcado (vindo da lista filtrada por time).
+ * Status e exclusão ficam na tela de visualizar tarefa (ações rápidas); aqui só os campos.
  */
 export function useTaskFormScreen(taskId?: string, presetTeamId?: string): TaskFormScreenState {
   const router = useRouter();
@@ -56,8 +49,6 @@ export function useTaskFormScreen(taskId?: string, presetTeamId?: string): TaskF
   const teamOptions = useTeamOptions();
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
-  const deleteTask = useDeleteTask();
-  const changeTaskStatus = useChangeTaskStatus();
   const toast = useToast();
 
   const form = useForm<TaskFormValues, unknown, TaskFormOutput>({
@@ -73,7 +64,13 @@ export function useTaskFormScreen(taskId?: string, presetTeamId?: string): TaskF
     if (task && !formState.isDirty) reset(toTaskFormValues(task));
   }, [task, formState.isDirty, reset]);
 
-  const leave = () => (router.canGoBack() ? router.back() : router.replace("/tasks"));
+  // Criação volta para a lista; edição, para o detalhe (que já mostra os dados salvos).
+  // Sem histórico (deep link), substitui pela tela de destino.
+  const leave = () => {
+    if (router.canGoBack()) router.back();
+    else if (taskId) router.replace({ pathname: "/tasks/[id]", params: { id: taskId } });
+    else router.replace("/tasks");
+  };
 
   const submit = handleSubmit(async (values) => {
     const body = toTaskBody(values);
@@ -98,26 +95,6 @@ export function useTaskFormScreen(taskId?: string, presetTeamId?: string): TaskF
     }
   });
 
-  const remove = async () => {
-    if (!taskId) return;
-    const confirmed = await confirmAsync({
-      title: "Excluir tarefa?",
-      message: "Esta ação não pode ser desfeita.",
-      confirmLabel: "Excluir",
-      destructive: true,
-    });
-    if (!confirmed) return;
-
-    try {
-      await deleteTask.mutateAsync(taskId);
-      toast({ type: "success", message: "Tarefa excluída." });
-      leave();
-    } catch (error) {
-      const { formError: message } = mapServerError(error, { fields: TASK_FORM_FIELDS });
-      if (message) toast({ type: "error", message });
-    }
-  };
-
   const { view, refreshFailed } = isEdit
     ? getQueryView(taskQuery)
     : { view: "content" as const, refreshFailed: false };
@@ -136,14 +113,7 @@ export function useTaskFormScreen(taskId?: string, presetTeamId?: string): TaskF
     teams: teamOptions.data ?? [],
     teamsLoading: teamOptions.isPending,
 
-    status: task?.status ?? null,
-    changeStatus: (status) => {
-      if (taskId) changeTaskStatus(taskId, status);
-    },
-
     submit: () => void submit(),
     saving: formState.isSubmitting,
-    remove: () => void remove(),
-    deleting: deleteTask.isPending,
   };
 }

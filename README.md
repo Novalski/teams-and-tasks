@@ -50,9 +50,11 @@ Tema escuro por padrão; o botão no header alterna entre escuro, claro e o tema
 O que o app faz:
 
 - **Home:** cards de times e tarefas e o resumo (em andamento, canceladas, atrasadas). Cada número abre a lista de tarefas já filtrada.
-- **Tarefas:** busca, filtros (vários status, prazo vencido, time) e ordenação, com scroll infinito e puxar para atualizar. O selo de status de cada card troca o status sem abrir a tarefa.
-- **Formulário de tarefa:** título, descrição, prazo (calendário nativo; campo de data no navegador) e vários times. Na edição: status, salvar e excluir.
-- **Times:** busca, criação, edição (nome, descrição, cor da paleta ou hexadecimal) e exclusão, com atalho para as tarefas do time.
+- **Tarefas:** busca, filtros (vários status, prazo vencido, time) e ordenação, com scroll infinito e puxar para atualizar. O selo de status de cada card troca o status sem abrir a tarefa; tocar no card abre a tarefa.
+- **Visualizar tarefa:** título, status, times em selos na cor de cada um, prazo (destacado se atrasada), descrição e datas. Ações rápidas: alterar status, editar e excluir.
+- **Formulário de tarefa:** título, descrição, prazo (calendário nativo; campo de data no navegador) e vários times. Salvar a edição volta para a tela da tarefa.
+- **Times:** tocar num time abre as tarefas dele; o lápis abre a edição (nome, descrição, cor da paleta ou hexadecimal) e a exclusão. Busca e criação na lista.
+- **Navegação:** a seta volta uma tela; a casa no header volta direto para a Home, de qualquer tela.
 - **Avisos:** toast de sucesso ao salvar, excluir e trocar status; erros gerais também em toast, e erros de validação abaixo de cada campo.
 
 ---
@@ -346,7 +348,7 @@ apps/mobile/src
 ├── app/             Rotas do Expo Router (finas: só repassam parâmetros para a tela da feature)
 ├── features/
 │   ├── home/        Resumo e atalhos
-│   ├── tasks/       Lista, filtros, StatusButton, formulário
+│   ├── tasks/       Lista, filtros, StatusButton, visualizar, formulário
 │   └── teams/       Lista, formulário, seletor de cor
 │       └── <feature>/  api/ · hooks/ · components/ · screens/ · schemas/ · query-keys.ts · index.ts
 ├── shared/          api (http client, erros, query client), ui, theme, lib, hooks, config
@@ -396,12 +398,14 @@ Com `pnpm db:seed` rodado, a API no ar e o app aberto no emulador:
 1. **Home:** os números batem com a lista; tocar em "Em andamento", "Canceladas" e "Atrasadas" abre a lista já filtrada.
 2. **Tema:** o botão do header alterna escuro → claro → sistema; a escolha continua depois de fechar e abrir o app.
 3. **Lista de tarefas:** buscar, abrir "Filtros", combinar status, prazo vencido e time, aplicar; "Limpar filtros" na lista vazia; rolar até carregar mais; puxar para atualizar.
-4. **StatusButton:** no card e na edição, as opções abrem logo abaixo do selo (também num card perto do fim da tela); escolher outra mostra o toast "Status alterado para …"; tocar fora fecha.
-5. **Nova tarefa:** salvar vazio mostra os erros nos campos; escolher prazo no calendário (Android: diálogo; cancelar não muda nada); marcar vários times; salvar mostra o toast já na lista.
-6. **Times:** criar com cor da paleta e com hexadecimal; nome repetido mostra o erro no campo; "Ver tarefas do time" abre a lista filtrada; "Nova tarefa" a partir dela já vem com o time marcado.
-7. **Excluir:** pede confirmação; excluir um time com tarefas mostra o toast explicando o motivo.
-8. **Sem conexão:** com a API parada, puxar para atualizar mantém os dados e mostra o aviso; salvar mostra o toast de erro e o formulário continua aberto; trocar status volta ao anterior.
-9. **Rodapés fixos:** nos formulários, os botões ficam visíveis com o teclado aberto e respeitam a área inferior da tela.
+4. **StatusButton:** no card e na tela da tarefa, as opções abrem logo abaixo do selo (também num card perto do fim da tela); escolher outra mostra o toast "Status alterado para …"; tocar fora fecha.
+5. **Visualizar tarefa:** tocar num card abre a tarefa com times em selos coloridos, prazo e descrição; "Editar" abre o formulário, e salvar volta para a tarefa já atualizada; "Excluir" pede confirmação e volta para a lista.
+6. **Nova tarefa:** salvar vazio mostra os erros nos campos; escolher prazo no calendário (Android: diálogo; cancelar não muda nada); marcar vários times; salvar mostra o toast já na lista.
+7. **Times:** tocar num time abre a lista de tarefas filtrada por ele, e "Nova tarefa" a partir dela já vem com o time marcado; o lápis abre a edição; criar com cor da paleta e com hexadecimal; nome repetido mostra o erro no campo.
+8. **Excluir:** pede confirmação; excluir um time com tarefas mostra o toast explicando o motivo.
+9. **Ir para o início:** a casa no header (fora da Home) volta direto para a Home, inclusive de telas fundas como a edição de uma tarefa.
+10. **Sem conexão:** com a API parada, puxar para atualizar mantém os dados e mostra o aviso; salvar mostra o toast de erro e o formulário continua aberto; trocar status volta ao anterior.
+11. **Rodapés fixos:** nos formulários, os botões ficam visíveis com o teclado aberto e respeitam a área inferior da tela.
 
 ---
 
