@@ -73,6 +73,11 @@ export class DrizzleTeamsRepository implements TeamsRepository {
 
     return { items: rows.map((row) => Team.restore(row)), total: counted?.total ?? 0 };
   }
+
+  async count(): Promise<number> {
+    const [counted] = await this.db.select({ total: count() }).from(teams);
+    return counted?.total ?? 0;
+  }
 }
 
 /** Rede de segurança para a corrida entre a checagem do use case e a escrita. */

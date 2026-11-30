@@ -3,6 +3,7 @@ import { Task } from "../../../../domain/entities/task.js";
 import type { Page } from "../../../../domain/repositories/pagination.js";
 import type {
   FindManyTasksParams,
+  TaskCounts,
   TaskSort,
   TasksRepository,
 } from "../../../../domain/repositories/tasks-repository.js";
@@ -111,6 +112,23 @@ export class DrizzleTasksRepository implements TasksRepository {
       .limit(1);
 
     return !!link;
+  }
+
+  /** Uma consulta: `count(*) filter (where ...)` para cada número. */
+  async countSummary(today: string): Promise<TaskCounts> {
+    const [counts] = await this.db
+      .select({
+        total: count(),
+        inProgress: count(sql`case when ${tasks.status} = 'in-progress' then 1 end`),
+        cancelled: count(sql`case when ${tasks.status} = 'cancelled' then 1 end`),
+        // `<` com NULL não é verdadeiro: tarefas sem prazo não contam.
+        overdue: count(
+          sql`case when ${inArray(tasks.status, ["pending", "in-progress"])} and ${lt(tasks.dueDate, today)} then 1 end`,
+        ),
+      })
+      .from(tasks);
+
+    return counts ?? { total: 0, inProgress: 0, cancelled: 0, overdue: 0 };
   }
 
   private async hydrate(rows: TaskRow[]): Promise<Task[]> {

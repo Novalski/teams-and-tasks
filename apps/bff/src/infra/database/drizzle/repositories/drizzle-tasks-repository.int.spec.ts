@@ -310,4 +310,33 @@ describe("DrizzleTasksRepository", () => {
       expect(await titles(by("status", "asc"))).toEqual(["Newer", "Older"]);
     });
   });
+
+  describe("countSummary", () => {
+    it("should return zeros for an empty table", async () => {
+      await expect(tasksRepository.countSummary("2026-11-30")).resolves.toEqual({
+        total: 0,
+        inProgress: 0,
+        cancelled: 0,
+        overdue: 0,
+      });
+    });
+
+    it("should count per status and overdue (open, due before today, exclusive)", async () => {
+      await seed(
+        makeTask({ status: "pending", dueDate: "2026-11-29", createdAt: day(1) }),
+        makeTask({ status: "in-progress", dueDate: "2026-11-01", createdAt: day(2) }),
+        makeTask({ status: "in-progress", dueDate: "2026-11-30", createdAt: day(3) }),
+        makeTask({ status: "in-progress", createdAt: day(4) }),
+        makeTask({ status: "completed", dueDate: "2026-11-01", createdAt: day(5) }),
+        makeTask({ status: "cancelled", dueDate: "2026-11-01", createdAt: day(6) }),
+      );
+
+      await expect(tasksRepository.countSummary("2026-11-30")).resolves.toEqual({
+        total: 6,
+        inProgress: 3,
+        cancelled: 1,
+        overdue: 2,
+      });
+    });
+  });
 });

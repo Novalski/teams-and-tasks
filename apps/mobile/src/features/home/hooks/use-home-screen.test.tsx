@@ -1,17 +1,16 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { ApiError } from "@/shared/api/api-error";
 import { toIsoDate } from "@/shared/lib/date";
+import { summaryFixture } from "@/test-utils/fixtures";
 import { QueryWrapper } from "@/test-utils/query";
-import { getHomeSummary, MOCK_HOME_SUMMARY } from "../api/get-home-summary";
+import { getHomeSummary } from "../api/get-home-summary";
 import { useHomeScreen } from "./use-home-screen";
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
 
-jest.mock("../api/get-home-summary", () => ({
-  ...jest.requireActual("../api/get-home-summary"),
-  getHomeSummary: jest.fn(),
-}));
+jest.mock("../api/get-home-summary");
+const SUMMARY = summaryFixture();
 const getSummary = jest.mocked(getHomeSummary);
 
 const networkError = new ApiError({ status: 0, code: "NETWORK_ERROR", message: "Network error" });
@@ -28,13 +27,13 @@ describe("useHomeScreen", () => {
   });
 
   it("começa carregando e depois mostra o resumo", async () => {
-    getSummary.mockResolvedValue(MOCK_HOME_SUMMARY);
+    getSummary.mockResolvedValue(SUMMARY);
     const result = await renderScreenHook();
 
     await waitFor(() => expect(result.current.view).toBe("content"));
-    expect(result.current.summary).toEqual(MOCK_HOME_SUMMARY);
+    expect(result.current.summary).toEqual(SUMMARY);
     expect(result.current.refreshFailed).toBe(false);
-    expect(getSummary).toHaveBeenCalledWith(toIsoDate(new Date()));
+    expect(getSummary).toHaveBeenCalledWith(toIsoDate(new Date()), expect.any(AbortSignal));
   });
 
   it("sem dados e com erro: tela de erro", async () => {
@@ -46,7 +45,7 @@ describe("useHomeScreen", () => {
   });
 
   it("se a atualização falhar, mantém o resumo e sinaliza", async () => {
-    getSummary.mockResolvedValueOnce(MOCK_HOME_SUMMARY).mockRejectedValueOnce(networkError);
+    getSummary.mockResolvedValueOnce(SUMMARY).mockRejectedValueOnce(networkError);
     const result = await renderScreenHook();
     await waitFor(() => expect(result.current.view).toBe("content"));
 
@@ -54,11 +53,11 @@ describe("useHomeScreen", () => {
 
     await waitFor(() => expect(result.current.refreshFailed).toBe(true));
     expect(result.current.view).toBe("content");
-    expect(result.current.summary).toEqual(MOCK_HOME_SUMMARY);
+    expect(result.current.summary).toEqual(SUMMARY);
   });
 
   describe("ações", () => {
-    beforeEach(() => getSummary.mockResolvedValue(MOCK_HOME_SUMMARY));
+    beforeEach(() => getSummary.mockResolvedValue(SUMMARY));
 
     it.each([
       ["openTeams", "/teams"],

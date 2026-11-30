@@ -32,6 +32,15 @@ export interface FindManyTasksParams extends TaskFilters, Pagination {
   sort: TaskSort;
 }
 
+/** Contagens do resumo da Home. */
+export interface TaskCounts {
+  total: number;
+  inProgress: number;
+  cancelled: number;
+  /** Pendentes ou em andamento com prazo antes de `today` (exclusiva). */
+  overdue: number;
+}
+
 export interface TasksRepository {
   create(task: Task): Promise<void>;
   save(task: Task): Promise<void>;
@@ -39,4 +48,6 @@ export interface TasksRepository {
   findById(id: string): Promise<Task | null>;
   findMany(params: FindManyTasksParams): Promise<Page<Task>>;
   existsByTeamId(teamId: string): Promise<boolean>;
+  /** `today`: `YYYY-MM-DD` de referência para as atrasadas. */
+  countSummary(today: string): Promise<TaskCounts>;
 }

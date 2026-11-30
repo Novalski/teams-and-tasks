@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { ApiError } from "@/shared/api/api-error";
-import { MOCK_HOME_SUMMARY } from "../api/get-home-summary";
+import { summaryFixture } from "@/test-utils/fixtures";
 import { type HomeScreenState, useHomeScreen } from "../hooks/use-home-screen";
 import { HomeScreen } from "./home-screen";
 
@@ -12,7 +12,7 @@ const networkError = new ApiError({ status: 0, code: "NETWORK_ERROR", message: "
 function state(overrides: Partial<HomeScreenState> = {}): HomeScreenState {
   return {
     view: "content",
-    summary: MOCK_HOME_SUMMARY,
+    summary: summaryFixture(),
     error: null,
     refreshFailed: false,
     refreshing: false,

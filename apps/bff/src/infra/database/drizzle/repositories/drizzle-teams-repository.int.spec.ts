@@ -231,4 +231,14 @@ describe("DrizzleTeamsRepository", () => {
       expect((await sut.findById(backend.id))?.name).toBe("Backend");
     });
   });
+
+  describe("count", () => {
+    it("should count every team", async () => {
+      expect(await sut.count()).toBe(0);
+      await sut.create(Team.create({ name: "Frontend", colorHex: "#3366FF" }));
+      await sut.create(Team.create({ name: "Backend", colorHex: "#22AA55" }));
+
+      expect(await sut.count()).toBe(2);
+    });
+  });
 });

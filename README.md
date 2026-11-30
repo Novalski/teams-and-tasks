@@ -109,6 +109,7 @@ Base: `http://localhost:3333/api`. Documentação interativa em **`/api/docs`**.
 | PUT    | `/api/tasks/:id`                                          | Substitui a tarefa                                          | 200     |
 | PATCH  | `/api/tasks/:id/status`                                   | Altera só o status `{ status }`                             | 200     |
 | DELETE | `/api/tasks/:id`                                          | Exclui                                                      | 204     |
+| GET    | `/api/summary?today=YYYY-MM-DD`                           | Resumo da Home (`today` = data do aparelho)                 | 200     |
 | GET    | `/health` · `/health/ready`                               | Liveness · readiness (503 se o banco cair)                  | 200     |
 
 ### Parâmetros de listagem

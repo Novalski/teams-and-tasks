@@ -1,3 +1,4 @@
+import { GetSummaryUseCase } from "../application/use-cases/summary/get-summary.use-case.js";
 import { CreateTaskUseCase } from "../application/use-cases/tasks/create-task.use-case.js";
 import { DeleteTaskUseCase } from "../application/use-cases/tasks/delete-task.use-case.js";
 import { GetTaskUseCase } from "../application/use-cases/tasks/get-task.use-case.js";
@@ -44,6 +45,9 @@ export function createContainer(repositories: Partial<Repositories> = {}) {
       updateStatus: new UpdateTaskStatusUseCase(tasksRepository),
       delete: new DeleteTaskUseCase(tasksRepository),
       resolveTeams: new ResolveTaskTeamsUseCase(teamsRepository),
+    },
+    summary: {
+      get: new GetSummaryUseCase(teamsRepository, tasksRepository),
     },
   };
 }

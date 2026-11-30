@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  summaryQuerySchema,
+  summaryResponseSchema,
   TEAM_LIMITS,
   taskBodySchema,
   teamBodySchema,
@@ -47,5 +49,19 @@ describe("teamBodySchema", () => {
     expect(parse("QA")).toBe(false);
     expect(parse("  QA  ")).toBe(false);
     expect(parse("Ops")).toBe(true);
+  });
+});
+
+describe("summary", () => {
+  it("exige today como data YYYY-MM-DD", () => {
+    expect(summaryQuerySchema.safeParse({ today: "2026-11-30" }).success).toBe(true);
+    expect(summaryQuerySchema.safeParse({}).success).toBe(false);
+    expect(summaryQuerySchema.safeParse({ today: "30/11/2026" }).success).toBe(false);
+  });
+
+  it("contagens são inteiros não negativos", () => {
+    const summary = { teams: 1, tasks: 2, inProgress: 1, cancelled: 0, overdue: 1 };
+    expect(summaryResponseSchema.safeParse(summary).success).toBe(true);
+    expect(summaryResponseSchema.safeParse({ ...summary, overdue: -1 }).success).toBe(false);
   });
 });

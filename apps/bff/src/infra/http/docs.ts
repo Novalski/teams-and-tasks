@@ -29,6 +29,7 @@ export function registerDocs(app: FastifyInstance): void {
       tags: [
         { name: "teams", description: "Times (nome único, cor em `#RRGGBB`)" },
         { name: "tasks", description: "Tarefas, com os times embutidos" },
+        { name: "summary", description: "Resumo da Home" },
         { name: "health", description: "Verificações para a plataforma" },
       ],
     },

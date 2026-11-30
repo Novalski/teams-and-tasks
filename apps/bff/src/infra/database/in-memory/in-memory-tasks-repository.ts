@@ -2,6 +2,7 @@ import { TASK_STATUSES, type Task } from "../../../domain/entities/task.js";
 import type { Page } from "../../../domain/repositories/pagination.js";
 import type {
   FindManyTasksParams,
+  TaskCounts,
   TaskSort,
   TaskSortField,
   TasksRepository,
@@ -52,6 +53,22 @@ export class InMemoryTasksRepository implements TasksRepository {
 
   async existsByTeamId(teamId: string): Promise<boolean> {
     return [...this.items.values()].some((task) => task.belongsToTeam(teamId));
+  }
+
+  async countSummary(today: string): Promise<TaskCounts> {
+    const all = [...this.items.values()];
+    const withStatus = (status: Task["status"]) => all.filter((task) => task.status === status);
+    return {
+      total: all.length,
+      inProgress: withStatus("in-progress").length,
+      cancelled: withStatus("cancelled").length,
+      overdue: all.filter(
+        (task) =>
+          (task.status === "pending" || task.status === "in-progress") &&
+          task.dueDate !== null &&
+          task.dueDate < today,
+      ).length,
+    };
   }
 }
 

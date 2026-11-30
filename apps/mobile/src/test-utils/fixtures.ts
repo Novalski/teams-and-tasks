@@ -1,4 +1,4 @@
-import type { PageEnvelope, TaskDto, TeamDto } from "@teams-and-tasks/contracts";
+import type { PageEnvelope, SummaryDto, TaskDto, TeamDto } from "@teams-and-tasks/contracts";
 import { ApiError, type ApiErrorCode } from "@/shared/api/api-error";
 
 let sequence = 0;
@@ -40,4 +40,9 @@ export function pageOf<T>(
 
 export function apiError(code: ApiErrorCode, status = 400, details?: unknown): ApiError {
   return new ApiError({ status, code, message: code, details });
+}
+
+/** Os mesmos números do antigo mock da Home (os testes de tela contam com eles). */
+export function summaryFixture(overrides: Partial<SummaryDto> = {}): SummaryDto {
+  return { teams: 3, tasks: 18, inProgress: 12, cancelled: 2, overdue: 4, ...overrides };
 }

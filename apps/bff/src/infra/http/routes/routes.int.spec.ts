@@ -95,4 +95,21 @@ describe("API with Postgres", () => {
 
     expect(names).toEqual(["agenda", "Ágil", "zebra"]);
   });
+
+  it("should summarize teams and tasks for the Home", async () => {
+    await http.post("/api/teams", { name: "Frontend", colorHex: "#3366FF" });
+    await http.post("/api/tasks", { title: "Late", dueDate: "2026-11-29" });
+    await http.post("/api/tasks", { title: "Due today", dueDate: "2026-11-30" });
+
+    const response = await http.get("/api/summary?today=2026-11-30");
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data).toEqual({
+      teams: 1,
+      tasks: 2,
+      inProgress: 0,
+      cancelled: 0,
+      overdue: 1,
+    });
+  });
 });

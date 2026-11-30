@@ -1,11 +1,7 @@
-/** Formato do resumo da Home; vira contrato em packages/contracts no passo 8.1. */
-export interface HomeSummary {
-  teams: number;
-  tasks: number;
-  /** Status in-progress. */
-  inProgress: number;
-  /** Status cancelled. */
-  cancelled: number;
-  /** Status pending ou in-progress, com prazo antes de hoje. */
-  overdue: number;
-}
+import type { SummaryDto } from "@teams-and-tasks/contracts";
+
+/**
+ * Resumo da Home (contrato `GET /api/summary`): times, tarefas, em andamento, canceladas e
+ * atrasadas (pendentes ou em andamento com prazo antes de hoje).
+ */
+export type HomeSummary = SummaryDto;

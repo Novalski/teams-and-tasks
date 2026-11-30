@@ -53,4 +53,8 @@ export class InMemoryTeamsRepository implements TeamsRepository {
     );
     if (taken) throw new TeamNameTakenError(team.name);
   }
+
+  async count(): Promise<number> {
+    return this.items.size;
+  }
 }

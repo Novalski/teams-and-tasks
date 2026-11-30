@@ -1,6 +1,6 @@
 import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import { fakeResponse, mockFetch } from "@/test-utils/fetch";
-import { pageOf, taskFixture, teamFixture } from "@/test-utils/fixtures";
+import { pageOf, summaryFixture, taskFixture, teamFixture } from "@/test-utils/fixtures";
 
 // Usa a pasta de rotas real (com o _layout de verdade) para conferir que cada URL
 // chega na tela certa com os parâmetros certos.
@@ -12,12 +12,22 @@ async function open(url: string) {
 }
 
 describe("rotas do app", () => {
-  it("/ abre a Home", async () => {
-    await open("/");
+  it("/ abre a Home com o resumo do BFF", async () => {
+    const { fetchMock, restore } = mockFetch();
+    fetchMock.mockResolvedValue(fakeResponse(200, { data: summaryFixture({ overdue: 7 }) }));
+    try {
+      await open("/");
 
-    expect(await screen.findByText("Visão geral de equipes e tarefas")).toBeOnTheScreen();
-    expect(screen).toHavePathname("/");
-    expect(screen.getByRole("header", { name: "Teams & Tasks" })).toBeOnTheScreen();
+      expect(await screen.findByText("Visão geral de equipes e tarefas")).toBeOnTheScreen();
+      expect(screen).toHavePathname("/");
+      expect(screen.getByRole("header", { name: "Teams & Tasks" })).toBeOnTheScreen();
+      expect(await screen.findByText("7")).toBeOnTheScreen();
+      expect(decodeURIComponent(String(fetchMock.mock.calls[0]?.[0]))).toMatch(
+        /\/api\/summary\?today=\d{4}-\d{2}-\d{2}$/,
+      );
+    } finally {
+      restore();
+    }
   });
 
   it("/tasks lê os filtros da URL, envia à API e marca os chips", async () => {

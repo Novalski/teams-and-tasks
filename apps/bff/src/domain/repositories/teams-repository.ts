@@ -20,4 +20,5 @@ export interface TeamsRepository {
   /** Busca exata, sem diferenciar maiúsculas. */
   findByName(name: string): Promise<Team | null>;
   findMany(params: FindManyTeamsParams): Promise<Page<Team>>;
+  count(): Promise<number>;
 }

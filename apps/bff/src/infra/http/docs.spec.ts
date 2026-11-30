@@ -23,6 +23,7 @@ describe("API docs (Swagger)", () => {
 
     expect(spec.openapi).toMatch(/^3\./);
     expect(Object.keys(spec.paths).sort()).toEqual([
+      "/api/summary",
       "/api/tasks",
       "/api/tasks/{id}",
       "/api/tasks/{id}/status",
@@ -50,6 +51,12 @@ describe("API docs (Swagger)", () => {
 
     const createTask = paths["/api/tasks"].post;
     expect(createTask.requestBody.content["application/json"].schema.required).toEqual(["title"]);
+
+    const summary = paths["/api/summary"].get;
+    expect(
+      summary.parameters.map((p: { name: string; required: boolean }) => [p.name, p.required]),
+    ).toEqual([["today", true]]);
+    expect(Object.keys(summary.responses)).toEqual(["200", "400"]);
 
     const deleteTeam = paths["/api/teams/{id}"].delete;
     expect(Object.keys(deleteTeam.responses)).toEqual(["204", "400", "404", "409"]);

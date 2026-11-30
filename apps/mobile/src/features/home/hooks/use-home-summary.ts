@@ -7,6 +7,6 @@ import { homeQueryKeys } from "../query-keys";
 export function useHomeSummary(today: string = toIsoDate(new Date())) {
   return useQuery({
     queryKey: homeQueryKeys.summary(today),
-    queryFn: () => getHomeSummary(today),
+    queryFn: ({ signal }) => getHomeSummary(today, signal),
   });
 }
